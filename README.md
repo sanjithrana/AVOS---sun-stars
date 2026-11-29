@@ -3,6 +3,7 @@
 <h1>AVOS Studio</h1>
 
 <p><b>One idea in, a finished video out.</b><br>
+  <h1>50+ skills</h1>
 A local studio for faceless shorts: explainers, stickman stories, animated series and auto-clipped highlights,<br>
 written, drawn, voiced, cut and posted from one desktop app. developed by sanjuuuu...</p>
 
