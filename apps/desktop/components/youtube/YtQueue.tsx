@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ExternalLink, RotateCcw, Sparkles, X, Zap } from "lucide-react";
+import { ChevronDown, Download, ExternalLink, RotateCcw, Sparkles, X, Zap } from "lucide-react";
 import { autoclip, type YtPost, type YtTab } from "@/lib/autoclip";
 import { Card, Note, btn, field } from "@/components/autoclip/ui";
 import { thumbUrl, when } from "./util";
@@ -85,6 +85,7 @@ export function Row({ p, tz }: { p: YtPost; tz: number }) {
         {err && <p className="text-xs text-red-400">{err.message}</p>}
       </div>
       <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1 sm:justify-end">
+        <a href={autoclip.ytVideo(p.id)} download className={btn + " !h-8 !px-3 text-xs"} title="Save the video file to this computer"><Download className="h-3 w-3" />Download</a>
         {waiting && <button type="button" className={btn + " !h-8 !px-3 text-xs"} onClick={() => now.mutate()} disabled={now.isPending}><Zap className="h-3 w-3" />Post now</button>}
         {(p.status === "failed" || p.status === "cancelled") && <button type="button" className={btn + " !h-8 !px-3 text-xs"} onClick={() => retry.mutate()}><RotateCcw className="h-3 w-3" />Retry</button>}
         {(waiting || p.status === "failed") && <button type="button" className={btn + " !h-8 !px-3 text-xs"} onClick={() => cancel.mutate()} aria-label="Cancel"><X className="h-3 w-3" />Cancel</button>}

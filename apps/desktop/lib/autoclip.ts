@@ -181,6 +181,7 @@ export const autoclip = {
   ytEdit: (id: string, b: Partial<Pick<YtPost, "title" | "description" | "privacy" | "caption">> & { at?: string; hashtags?: string; tags?: string; repack?: boolean }) => send<YtTab>("PATCH", `/youtube/posts/${id}`, b),
   ytCancel: (id: string) => send<YtTab>("DELETE", `/youtube/posts/${id}`),
   ytRetry: (id: string) => send<YtTab>("POST", `/youtube/posts/${id}/retry`),
+  ytVideo: (id: string) => `/studio-api/autoclip/youtube/posts/${encodeURIComponent(id)}/video`,
   ytNow: (id: string) => send<YtTab>("POST", `/youtube/posts/${id}/now`),
   ytDrip: (channel?: string) => send<YtTab & { set: number }>("POST", "/youtube/posts/drip", { channel, gap_min: 3, gap_max: 5 }),
   ytPrivacy: (privacy: string, channel?: string) => send<YtTab & { set: number }>("POST", "/youtube/posts/privacy", { privacy, channel }),

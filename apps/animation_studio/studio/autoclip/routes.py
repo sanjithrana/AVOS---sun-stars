@@ -144,6 +144,22 @@ def yt_cover(uid: str) -> Any:
     return FileResponse(p) if p.is_file() else err(404, "no cover")
 
 
+@router.get("/youtube/posts/{pid}/video")
+def yt_post_video(pid: str) -> Any:
+    """The post's video file, as a download named after its title."""
+    p = next((x for x in postqueue._load()["posts"] if x["id"] == pid), None)
+    if not p:
+        return err(404, "no such post")
+    try:
+        vf, _, _ = postqueue._src_path(p["src"])
+    except Exception:  # noqa: BLE001 - the clip's job was deleted
+        vf = None
+    if not vf or not vf.is_file():
+        return err(404, "The video file is gone.")
+    name = re.sub(r"[^\w .()-]+", "", p.get("title") or "").strip()[:80] or "video"
+    return FileResponse(vf, media_type="video/mp4", filename=f"{name}.mp4")
+
+
 @router.delete("/youtube/uploads/{uid}")
 def yt_upload_delete(uid: str) -> Any:
     uid = Path(uid).name

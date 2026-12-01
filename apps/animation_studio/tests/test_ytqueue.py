@@ -462,3 +462,17 @@ def test_repack_and_old_posts_get_filled_once():
             x.pop(k, None)
     postqueue._save(d)
     assert "hashtags" in postqueue.overview()["posts"][0]
+
+
+def test_post_video_downloads_with_its_title():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from studio.autoclip import routes
+    a = make_job("own")
+    p = postqueue.add([{"jid": a, "n": 1}], ["UC1"], "now")[0]
+    app = FastAPI()
+    app.include_router(routes.router)
+    c = TestClient(app)
+    r = c.get(f"/api/autoclip/youtube/posts/{p['id']}/video")
+    assert r.status_code == 200 and r.content == b"x" * 3000 and "Clip%201.mp4" in r.headers["content-disposition"]
+    assert c.get("/api/autoclip/youtube/posts/nope/video").status_code == 404
