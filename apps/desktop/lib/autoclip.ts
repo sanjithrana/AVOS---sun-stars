@@ -64,6 +64,7 @@ export interface RightsCheck {
 }
 export interface YtPost {
   id: string; src: { jid?: string; n?: number; upload?: string }; channel: string; channel_title: string; title: string; description: string; privacy: string;
+  caption?: string; hashtags?: string[]; tags?: string[];
   at: string | null; status: "queued" | "posting" | "posted" | "failed" | "cancelled"; error?: string | null; note?: string | null; hold?: boolean; youtube_id?: string; url?: string | null;
   posted_at?: string; scheduled_for?: string | null; thumb_status?: string; stats?: { views?: number; likes?: number; comments?: number; removed?: boolean; privacy?: string; at?: string };
   thumb?: { jid?: string; name?: string; upload?: string } | null;
@@ -177,7 +178,7 @@ export const autoclip = {
   yt: (refresh = false) => call<YtTab>(`/youtube/tab${refresh ? "?refresh=true" : ""}`),
   ytPlan: (p: Partial<YtPlan> & { channel?: string; reset?: boolean }) => send<YtTab>("PUT", "/youtube/plan", p),
   ytAdd: (b: { items: ({ jid: string; n: number } | { jid: string; all: true } | { upload: string })[]; channels: string[]; mode: "now" | "schedule" | "auto" | "drip" | "every"; gap_hours?: number; gap_min?: number; gap_max?: number; at?: string; privacy?: string }) => send<YtTab & { made: number }>("POST", "/youtube/posts", b),
-  ytEdit: (id: string, b: Partial<Pick<YtPost, "title" | "description" | "privacy">> & { at?: string }) => send<YtTab>("PATCH", `/youtube/posts/${id}`, b),
+  ytEdit: (id: string, b: Partial<Pick<YtPost, "title" | "description" | "privacy" | "caption">> & { at?: string; hashtags?: string; tags?: string; repack?: boolean }) => send<YtTab>("PATCH", `/youtube/posts/${id}`, b),
   ytCancel: (id: string) => send<YtTab>("DELETE", `/youtube/posts/${id}`),
   ytRetry: (id: string) => send<YtTab>("POST", `/youtube/posts/${id}/retry`),
   ytNow: (id: string) => send<YtTab>("POST", `/youtube/posts/${id}/now`),

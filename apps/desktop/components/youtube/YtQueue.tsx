@@ -1,10 +1,52 @@
 "use client";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, RotateCcw, X, Zap } from "lucide-react";
+import { ChevronDown, ExternalLink, RotateCcw, Sparkles, X, Zap } from "lucide-react";
 import { autoclip, type YtPost, type YtTab } from "@/lib/autoclip";
 import { Card, Note, btn, field } from "@/components/autoclip/ui";
 import { thumbUrl, when } from "./util";
+
+const tagText = (t?: string[]) => (t ?? []).map((x) => "#" + x).join(" ");
+const listText = (t?: string[]) => (t ?? []).join(", ");
+
+/** The words that go out with the video: the caption line, the hashtags under it and the hidden tags. Saved when you leave a box; posted exactly as shown. */
+function PostText({ p, save, busy }: { p: YtPost; save: (b: Parameters<typeof autoclip.ytEdit>[1]) => void; busy: boolean }) {
+  const [open, setOpen] = useState(true);
+  const [caption, setCaption] = useState(p.caption ?? "");
+  const [hashtags, setHashtags] = useState(tagText(p.hashtags));
+  const [tags, setTags] = useState(listText(p.tags));
+  const desc = [caption.trim(), hashtags.trim()].filter(Boolean).join("  ");
+  const tagChars = tags.split(/[\s,]+/).filter(Boolean).join(",").length;
+  return (
+    <div className="mt-1 border border-border/70">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted">
+        <span>Caption, hashtags &amp; tags{!open && desc ? <span className="ml-2 text-foreground/80">{desc.slice(0, 70)}{desc.length > 70 ? "…" : ""}</span> : null}</span>
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="space-y-2 px-2 pb-2">
+          <label className="block text-xs text-muted-foreground">Caption (the line under the video)
+            <textarea rows={2} maxLength={4500} className={field + " !h-auto mt-1 resize-y py-1.5"} value={caption} placeholder="One line that makes people watch"
+              onChange={(e) => setCaption(e.target.value)} onBlur={() => caption !== (p.caption ?? "") && save({ caption })} />
+          </label>
+          <label className="block text-xs text-muted-foreground">Hashtags (shown under the caption)
+            <input className={field + " !h-8 mt-1"} value={hashtags} placeholder="#topic #person #Shorts"
+              onChange={(e) => setHashtags(e.target.value)} onBlur={() => hashtags !== tagText(p.hashtags) && save({ hashtags })} />
+          </label>
+          <label className="block text-xs text-muted-foreground">Tags (hidden, for search; comma separated)
+            <input className={field + " !h-8 mt-1"} value={tags} placeholder="topic, person, show"
+              onChange={(e) => setTags(e.target.value)} onBlur={() => tags !== listText(p.tags) && save({ tags })} />
+            <span className={`mt-0.5 block text-[10px] ${tagChars > 480 ? "text-red-400" : ""}`}>{tagChars}/500 characters</span>
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 text-[11px] text-muted-foreground"><span className="text-foreground/70">Goes out as:</span> {desc || "(empty description)"}</p>
+            <button type="button" className={btn + " !h-7 !px-2 text-xs"} disabled={busy} onClick={() => save({ repack: true })} title="Build the caption, hashtags and tags again from the clip"><Sparkles className="h-3 w-3" />Suggest again</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Row({ p, tz }: { p: YtPost; tz: number }) {
   const qc = useQueryClient();
@@ -37,6 +79,7 @@ export function Row({ p, tz }: { p: YtPost; tz: number }) {
               onBlur={(e) => { const v = e.target.value; if (v) edit.mutate({ at: new Date(Date.parse(v + ":00Z") - tz * 60_000).toISOString() }); }} />
           </label>
         )}
+        {(waiting || p.status === "failed") && <PostText key={`${p.caption ?? ""}|${tagText(p.hashtags)}|${listText(p.tags)}`} p={p} save={(b) => edit.mutate(b)} busy={edit.isPending} />}
         {p.error && <p className="text-xs text-red-400">{p.error}</p>}
         {p.note && <p className="text-xs text-amber-300">{p.note}</p>}
         {err && <p className="text-xs text-red-400">{err.message}</p>}

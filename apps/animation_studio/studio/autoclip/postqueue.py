@@ -254,6 +254,8 @@ def add(items: list[dict], channels: list[str], mode: str, at: str | None = None
                 taken += [x for x in (parse(p.get("posted_at")) for p in d["posts"] if p["channel"] == ch and p["status"] == "posted") if x and now() - x < timedelta(days=2)]
                 for p, t in zip(mine, slots(taken, len(mine), now(), plan_for(d, ch), st["tz_offset_minutes"])):
                     p["at"] = iso(t)
+        for p in made:                                    # caption, hashtags and tags are ready to read and edit in the queue
+            _fill(p)
         d["posts"] = made + d["posts"]
         _save(d)
         return made
@@ -312,6 +314,53 @@ def set_privacy(privacy: str, channel: str | None = None) -> int:
     return n
 
 
+def _tag_list(v: Any, limit: int = 15, size: int = 30) -> list[str]:
+    """'#a #b, c' or ['#a', 'b'] -> ['a', 'b', 'c']: letters, digits and _ only (spaces inside a tag are dropped), no repeats."""
+    items = v if isinstance(v, list) else re.split(r"[\s,]+", str(v or ""))
+    out: list[str] = []
+    for x in items:
+        t = re.sub(r"[^\w]", "", str(x))[:size]
+        if t and t.lower() not in {o.lower() for o in out}:
+            out.append(t)
+    return out[:limit]
+
+
+def pack(p: dict) -> dict:
+    """What this post will go out with: {caption, hashtags, tags}, built the same way posting builds it, so you see and edit it before it goes."""
+    from . import coach, meta
+    src = p["src"]
+    if src.get("jid") and store.exists(src["jid"]):
+        job = store.load(src["jid"])
+        c = next((x for x in job["clips"] if x["n"] == src["n"]), None) or {"title": p["title"]}
+        desc, tags = meta.build({**c, "description": p.get("description") or c.get("description") or ""}, job, coach.tags_for_posting())
+    else:
+        desc, tags = meta.build({"title": p["title"], "description": p.get("description") or ""}, None, coach.tags_for_posting())
+    lines = desc.rstrip().split("\n")
+    if lines and lines[-1].strip().startswith("#"):
+        hashtags, caption = _tag_list(lines[-1]), "\n".join(lines[:-1]).strip()
+    else:
+        hashtags, caption = [], desc.strip()
+    return {"caption": caption, "hashtags": hashtags, "tags": _tag_list(tags)}
+
+
+def _fill(p: dict) -> bool:
+    """Give a waiting post its caption, hashtags and tags once (older posts were queued without them)."""
+    if "hashtags" in p or p["status"] not in ("queued", "failed"):
+        return False
+    try:
+        p.update(pack(p))
+    except Exception:  # noqa: BLE001 - shown empty; posting still builds its own
+        return False
+    return True
+
+
+def final_text(p: dict) -> tuple[str, list[str]]:
+    """(description, tags) exactly as shown in the queue: the caption, then the hashtags on their own line."""
+    tags_line = " ".join("#" + t for t in p.get("hashtags") or [])
+    desc = "\n\n".join(x for x in ((p.get("caption") or "").strip(), tags_line) if x)
+    return youtube.clean_text(desc, 4800), [t for t in (p.get("tags") or []) if t.lower() != "shorts"][:15]
+
+
 def edit(pid: str, b: dict) -> dict:
     with LOCK:
         d = _load()
@@ -324,6 +373,15 @@ def edit(pid: str, b: dict) -> dict:
             p["title"] = youtube.clean_text(b["title"], 95) or p["title"]
         if "description" in b:
             p["description"] = youtube.clean_text(b["description"], 4800)
+        if b.get("repack"):                                  # back to what the studio suggests
+            p.pop("hashtags", None)
+            _fill(p)
+        if "caption" in b:
+            p["caption"] = youtube.clean_text(re.sub(r"(?m)^\s*(#\w+\s*)+$", "", str(b["caption"] or "")).strip(), 4500)
+        if "hashtags" in b:
+            p["hashtags"] = _tag_list(b["hashtags"], 15, 40)
+        if "tags" in b:
+            p["tags"] = _tag_list(b["tags"], 15, 30)
         if b.get("privacy") in ("private", "unlisted", "public"):
             p["privacy"] = b["privacy"]
         if "at" in b:
@@ -442,12 +500,17 @@ def tick(uploader: Callable[..., str] | None = None, thumber: Callable[..., Any]
                 job = store.load(src["jid"])
                 c = next((x for x in job["clips"] if x["n"] == src["n"]), None)
                 ttl = meta.mention_title(p["title"], job, c)
-                if c:
+                if "hashtags" in p:                       # what you saw and edited in the queue is what goes out
+                    desc, tags = final_text(p)
+                elif c:
                     desc, tags = meta.build({**c, "description": p.get("description") or c.get("description") or ""}, job, coach.tags_for_posting())
+            elif "hashtags" in p:
+                desc, tags = final_text(p)
             else:
                 desc, tags = meta.build({"title": p["title"], "description": desc}, None, coach.tags_for_posting())
         except Exception:  # noqa: BLE001 - hashtags are never worth losing a post
-            pass
+            if "hashtags" in p:
+                desc, tags = final_text(p)
         other = social.is_social(p["channel"]) and uploader is None
         at_t = parse(p.get("at"))
         later = at_t if (at_t and at_t > t + timedelta(minutes=11) and p.get("privacy") == "public" and platform_of(p["channel"]) in AHEAD_OK) else None
@@ -558,7 +621,10 @@ def refresh(force: bool = False, reader: Callable[[str, list[str]], dict] | None
 
 
 def overview() -> dict:
-    d = _load()
+    with LOCK:
+        d = _load()
+        if sum(_fill(p) for p in d["posts"][:60]):      # posts queued before captions were shown get theirs once
+            _save(d)
     chans = {c["id"]: c for c in youtube.channels() + social.accounts()}
     summ: dict[str, dict] = {c: {"id": c, "title": chans[c]["title"], "thumb": chans[c].get("thumb"), "needs_login": chans[c].get("needs_login"), "subs": chans[c].get("subs"), "platform": chans[c].get("platform", "youtube"), "can_schedule": chans[c].get("platform", "youtube") in AHEAD_OK, "plan": plan_for(d, c), "own_plan": c in (d["plan"].get("channels") or {}),
                                 "queued": 0, "posted": 0, "failed": 0, "views": 0, "likes": 0, "comments": 0, "next": None} for c in chans}

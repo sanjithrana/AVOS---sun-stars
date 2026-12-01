@@ -185,8 +185,8 @@ def game_ar(o: dict, cam: bool = False) -> float:
 
 
 def auto_count(seconds: float) -> int:
-    """How many clips a video of this length can give: about one per 5 minutes, at least 3, at most 15."""
-    return max(3, min(15, round(seconds / 300)))
+    """How many clips a video of this length can give: about one per 2 minutes, at least 4, at most 20 (a 20-minute talk gives ~10)."""
+    return max(4, min(20, round(seconds / 120)))
 
 
 def check_clip(path: Path, expect: float, need_audio: bool) -> str | None:
@@ -405,11 +405,16 @@ def _run(jid: str) -> None:
                     progress(jid, None, "The AI editor is reading the whole transcript for complete moments.")
                     try:
                         found = finder.find(finder.rows_of(cues, words), lambda sysm, body: writers.ask(s, "story", writers.system("avos-autoclip-finder", sysm), body, log,
-                                            max_tokens=3000, temperature=0.3), o["min_seconds"], o["max_seconds"], o["count"], local=any(k in crew.lower() for k in ("ollama", "local", "lmstudio")), log=log)
+                                            max_tokens=2400, temperature=0.3), o["min_seconds"], o["max_seconds"], o["count"], local=any(k in crew.lower() for k in ("ollama", "local", "lmstudio")), log=log,
+                                            progress=lambda t: progress(jid, None, t))
                     except Exception as e:  # noqa: BLE001 - the signal picks still work
                         found = []
                         log(f"The AI editor was skipped ({str(e)[:100]}).")
-                    found = [f for f in found if f["llm"] >= 0.7 and not any(z[0] <= (f["start"] + f["end"]) / 2 < z[1] for z in zones)]
+                    found = [f for f in found if not any(z[0] <= (f["start"] + f["end"]) / 2 < z[1] for z in zones)]
+                    good = [f for f in found if f["llm"] >= 0.6]
+                    if len(good) < o["count"]:                # top up with the editor's next-best picks rather than end with 2-3 clips
+                        good += sorted((f for f in found if 0.45 <= f["llm"] < 0.6), key=lambda f: -f["llm"])[: o["count"] - len(good)]
+                    found = good
                     if found:
                         top = max((float(m.get("score") or 0) for m in moments), default=10.0) or 10.0
                         for f in found:                    # what the editor rates, mixed with what the signals saw in the same seconds
@@ -454,7 +459,13 @@ def _run(jid: str) -> None:
                     log(f"Dropped {len(moments) - len(keep)} near-duplicate moment{'s' if len(moments) - len(keep) != 1 else ''}.")
                     moments, texts = [moments[i] for i in keep], [texts[i] for i in keep]
             metas = None
-            if ai:
+            from_editor = [i for i, m in enumerate(moments) if "llm" in m and m.get("title")]
+            if ai and len(from_editor) >= o["count"]:     # the AI editor already scored, titled and captioned enough clips: skip two more slow AI passes
+                keep = sorted(sorted(from_editor, key=lambda i: -float(moments[i].get("score") or 0))[: o["count"]])
+                moments, texts = [moments[i] for i in keep], [texts[i] for i in keep]
+                metas = [{"ai": round(10 * float(m["llm"]), 1), "title": m["title"], "description": m.get("caption") or "", "tags": list(m.get("tags") or [])} for m in moments]
+                log(f"Kept the AI editor's {len(moments)} best clips with their titles, captions and hashtags (no second ranking pass needed).")
+            elif ai:
                 progress(jid, None, "The AI is reading the transcript to choose the best moments.")
                 try:
                     got = pick.ai_rank(s, moments, texts, min(len(moments), max(o["count"], o["count"] * 2)), log, (scouted or {}).get("title") or job.get("title") or "")

@@ -435,3 +435,30 @@ def test_daily_upload_limit_waits_a_day_instead_of_failing():
     assert all(p["status"] == "queued" for p in posts) and all("daily upload limit" in p["error"] for p in posts)
     ats = sorted(postqueue.parse(p["at"]) for p in posts)
     assert ats[0] > postqueue.now() + timedelta(hours=23) and all(b > a for a, b in zip(ats, ats[1:]))
+
+
+def test_queued_post_shows_caption_hashtags_and_tags_and_posts_what_you_edited():
+    a = make_job("own")
+    p = postqueue.add([{"jid": a, "n": 1}], ["UC1"], "now")[0]
+    assert "caption" in p and "Shorts" in p["hashtags"] and "Shorts" not in p["tags"]
+    shown = postqueue.overview()["posts"][0]
+    assert shown["caption"] == p["caption"] and shown["hashtags"] == p["hashtags"]
+    postqueue.edit(p["id"], {"caption": "My own line\n#dropped", "hashtags": "#Comedy, standup #Comedy", "tags": ["stand up", "funny"]})
+    seen = []
+    postqueue.tick(uploader=lambda ch, path, title, desc, priv, tags: seen.append((desc, tags)) or "v1", thumber=lambda *a: None)
+    assert seen == [("My own line #Comedy #standup", ["standup", "funny"])]
+
+
+def test_repack_and_old_posts_get_filled_once():
+    a = make_job("own")
+    p = postqueue.add([{"jid": a, "n": 1}], ["UC1"], "now")[0]
+    postqueue.edit(p["id"], {"hashtags": ""})
+    assert postqueue.overview()["posts"][0]["hashtags"] == []           # cleared on purpose stays cleared
+    postqueue.edit(p["id"], {"repack": True})
+    assert "Shorts" in postqueue.overview()["posts"][0]["hashtags"]
+    d = postqueue._load()
+    for x in d["posts"]:
+        for k in ("caption", "hashtags", "tags"):
+            x.pop(k, None)
+    postqueue._save(d)
+    assert "hashtags" in postqueue.overview()["posts"][0]

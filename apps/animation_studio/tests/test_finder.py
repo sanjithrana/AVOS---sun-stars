@@ -197,3 +197,39 @@ def test_card_overlay_renders(tmp_path):
     out = tmp_path / "o.mp4"
     cut.cut(str(src), str(out), 0.5, 2.5, "wide", "720p", None, None, None, None, 4 / 3, {"tpl": t, "canvas": c, "overlay": ov})
     assert cut.media_info(str(out))[0] > 1.5
+
+
+def test_short_cues_are_merged_into_fewer_rows():
+    cues = [{"start": i * 2.0, "end": i * 2.0 + 1.9, "text": f"word{i}"} for i in range(30)]          # YouTube-style 2 s cues, no punctuation
+    rr = finder.compact(cues)
+    assert len(rr) <= 7 and rr[0]["start"] == 0.0 and rr[-1]["end"] == cues[-1]["end"]
+    assert all(r["end"] - r["start"] <= finder.ROW_SEC for r in rr)
+    assert " ".join(r["text"] for r in rr) == " ".join(c["text"] for c in cues)
+
+
+def test_parse_keeps_caption_and_hashtags():
+    r = rows(50)
+    got = finder.parse({"clips": [{"start": 2, "end": 8, "title": "T", "caption": "Watch this #wow", "hashtags": ["#Hot Ones", "food", ""], "score": 0.8}]}, 0, 49, r, 30, 45)
+    assert got[0]["caption"] == "Watch this" and got[0]["tags"] == ["HotOnes", "food"]
+
+
+def test_cloud_windows_run_in_parallel_and_local_does_not_retry_a_timeout():
+    import threading
+    import time
+    r = rows(1600, 5.0)                                   # ~133 minutes: 3 windows
+    live, peak = [0], [0]
+    lock = threading.Lock()
+
+    def ask(p, b):
+        with lock:
+            live[0] += 1
+            peak[0] = max(peak[0], live[0])
+        time.sleep(0.05)
+        with lock:
+            live[0] -= 1
+        return {"clips": []}
+    finder.find(r, ask, 30, 45, 10)
+    assert peak[0] > 1
+    calls = []
+    finder.find(rows(100), lambda p, b: calls.append(1) or (_ for _ in ()).throw(TimeoutError("slow")), 30, 45, 3, local=True)
+    assert len(calls) == 1

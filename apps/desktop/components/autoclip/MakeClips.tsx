@@ -160,7 +160,7 @@ export function MakeClips({ ov, onMade, initialUrl = "" }: { ov: Overview; onMad
           </div>
           <Label text="How many">
             <select className={field} value={o.count} onChange={(e) => set("count", +e.target.value)}>
-              <option value={0}>Auto (from the length)</option>
+              <option value={0}>Auto (about 1 per 2 minutes)</option>
               {[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </Label>

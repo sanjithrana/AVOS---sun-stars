@@ -44,5 +44,5 @@ def test_check_clip(tmp_path):
 
 
 def test_auto_count():
-    assert pipeline.auto_count(8 * 60) == 3 and pipeline.auto_count(50 * 60) == 10 and pipeline.auto_count(5 * 3600) == 15
+    assert pipeline.auto_count(8 * 60) == 4 and pipeline.auto_count(20 * 60) == 10 and pipeline.auto_count(50 * 60) == 20 and pipeline.auto_count(5 * 3600) == 20
     assert pipeline.build_opts({"count": 0})["count"] == 0 and pipeline.build_opts({})["count"] == 0
