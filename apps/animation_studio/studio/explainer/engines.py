@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any
 
 import httpx
 
-from .. import models, paper
+from .. import lipsync, models, paper
 from . import cinema, prompts
 from ..series import media
 
@@ -31,7 +32,9 @@ def capabilities(s: dict) -> dict:
     # you picked a video model: plan shots for it, and say plainly if it can't run (never quietly swap it)
     ai = media.choice(s, "motion")[0] != "off" and (media.strict(s, "motion") or any(media.usable(s, "motion", m) for m in media.ordered(s, "motion", ["wan-2.2", "ltx-2.3"])))
     lip = media.choice(s, "lipsync")[0] != "off" and any(media.usable(s, "lipsync", m) for m in media.ordered(s, "lipsync", ["infinitetalk", "longcat-avatar"]))
-    return {"ai_video": ai, "blender": bool(blender_url()), "lipsync": lip}
+    # The Blender mannequin's own jaw lip-sync (free, local, no AI video model needed) -
+    # see scene_spec()'s "visemes" and apps/blender_service/avos_scene.py's apply_visemes().
+    return {"ai_video": ai, "blender": bool(blender_url()), "lipsync": lip, "blender_lipsync": bool(blender_url())}
 
 
 def lipsync(s: dict, shot: dict, key: bytes, line: bytes, seconds: float, seed: int, tag: str, prompt: str) -> tuple[bytes, dict]:
@@ -287,8 +290,11 @@ MOVES = {"push_in": "push_in", "pull_out": "pull_out", "orbit": "orbit", "pan_ri
          "tilt_up": "low_angle", "tilt_down": "static"}
 
 
-def scene_spec(p: dict, shot: dict, seconds: float, w: int, h: int) -> dict:
-    """The shot as the plain, validated scene the Blender service accepts (never code from the AI)."""
+def scene_spec(p: dict, shot: dict, seconds: float, w: int, h: int, line_wav: "Path | None" = None) -> dict:
+    """The shot as the plain, validated scene the Blender service accepts (never code from the AI).
+    line_wav, when given, is this shot's own narration recording: its mouth-shape cues
+    (free, local - lipsync.analyze()) ride along on the speaking actor as "visemes", so
+    the Blender mannequin's jaw (apps/blender_service/avos_scene.py) moves with the voice."""
     props = {x["id"]: x for x in p["plan"]["props"]}
     out_props = []
     for i, pid in enumerate(shot["props"][:6]):
@@ -300,15 +306,19 @@ def scene_spec(p: dict, shot: dict, seconds: float, w: int, h: int) -> dict:
                           "motion": "float" if shot["visualization"]["force_arrows"] else "none"})
     actors = [{"id": "a1", "asset": "mannequin", "variant": "man", "action": "point" if shot["shot_type"] != "reaction" else "shocked",
                "position": [0, 1.2], "facing": 0, "scale": 1.0}] if shot["characters"] and shot["shot_type"] != "scientific_cutaway" else []
+    if actors and shot.get("speaker") and line_wav is not None and Path(line_wav).is_file():
+        cues = lipsync.analyze(str(line_wav), shot.get("narration"))
+        if cues:
+            actors[0]["visemes"] = cues
     close = shot["camera"]["type"] in ("close_up", "macro_close_up", "cutaway")
     return {"environment": "grid_studio", "duration": round(seconds, 2), "fps": 24, "width": w, "height": h, "engine": "eevee", "samples": 16,
             "seed": int(shot["index"]) * 7, "actors": actors, "props": out_props,
             "camera": {"shot": "close" if close else "medium", "move": MOVES.get(shot["camera"]["movement"], "push_in"), "target": "a1" if actors else ""}}
 
 
-def blender(s: dict, p: dict, shot: dict, key: bytes, seconds: float) -> tuple[bytes, dict]:
+def blender(s: dict, p: dict, shot: dict, key: bytes, seconds: float, line_wav: "Path | None" = None) -> tuple[bytes, dict]:
     W, H = s["format"]["width"], s["format"]["height"]
-    scene = scene_spec(p, shot, seconds, W // 2 * 2, H // 2 * 2)
+    scene = scene_spec(p, shot, seconds, W // 2 * 2, H // 2 * 2, line_wav)
     try:
         r = httpx.post(blender_url() + "/render", json=scene, timeout=1800)
         r.raise_for_status()

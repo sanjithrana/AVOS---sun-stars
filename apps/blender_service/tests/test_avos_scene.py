@@ -103,6 +103,37 @@ def test_render_writes_mp4(tmp_path):
         assert probe.stdout.strip() == "h264"
 
 
+def test_jaw_opens_and_closes_with_lip_sync_cues():
+    """A speaking shot's visemes (studio/lipsync.py's cues) should move the jaw -
+    wide open ("D") at some point, shut ("X"/"A") at others, not just one fixed pose."""
+    cues = [{"start": 0.0, "end": 0.25, "shape": "X"}, {"start": 0.25, "end": 0.75, "shape": "D"},
+            {"start": 0.75, "end": 1.0, "shape": "A"}]
+    A.build_scene(_scene(duration=1.0, fps=8, actors=[{"action": "idle", "visemes": cues}]))
+    rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    s = bpy.context.scene
+    angles = []
+    for f in range(1, s.frame_end + 1):
+        s.frame_set(f)
+        angles.append(rig.pose.bones["mixamorig:Jaw"].rotation_euler.x)
+    assert max(angles) - min(angles) > 0.1  # the jaw actually moves
+    assert abs(angles[0]) < 0.05  # starts closed ("X")
+
+
+def test_a_library_mixamo_character_ignores_visemes_without_a_jaw_bone(tmp_path):
+    """Mixamo characters don't have AVOS's Jaw bone; visemes on them must be a no-op,
+    never an error."""
+    (tmp_path / "characters").mkdir()
+    A.reset()
+    A.setup_render({"fps": 24, "duration": 1})
+    rig = A.build_mannequin("man", None)
+    rig.name = "Armature"
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.fbx(filepath=str(tmp_path / "characters" / "buddy.fbx"), use_selection=True,
+                             bake_anim=False, add_leaf_bones=False)
+    A.build_scene(_scene(duration=0.5, actors=[{"asset": "buddy", "visemes": [{"start": 0, "end": 1, "shape": "D"}]}]),
+                  str(tmp_path))  # must not raise
+
+
 def test_library_character_without_that_animation_never_t_poses(tmp_path):
     test_library_character_and_animation(tmp_path)  # builds lady.fbx + big_jump.fbx
     A.build_scene(_scene(duration=1.0, actors=[{"asset": "lady", "action": "backflip"}]), str(tmp_path))

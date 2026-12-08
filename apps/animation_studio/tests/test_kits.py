@@ -17,14 +17,14 @@ needs_browser = pytest.mark.skipif(not (BROWSER["playwright"] and BROWSER["chrom
                                    reason="Playwright + Chromium + ffmpeg are not installed here")
 
 
-def test_44_skills_in_three_groups():
+def test_45_skills_in_three_groups():
     ks = {k: v for k, v in pipeline.SKILLS.items() if k.startswith(C.PREFIX)}
-    assert len(ks) == 44                                          # 29 + 15 animation styles added 8 Dec 2026
+    assert len(ks) == 45                                          # 29 + 16 animation styles added 8 Dec 2026
     groups = {}
     for v in ks.values():
         groups.setdefault(v.INFO["group"], []).append(v.INFO["name"])
-    assert {g: len(n) for g, n in groups.items()} == {C.G_STORY: 4, C.G_ANIM: 25, C.G_3D: 15}
-    assert len({v.INFO["name"] for v in ks.values()}) == 44
+    assert {g: len(n) for g, n in groups.items()} == {C.G_STORY: 4, C.G_ANIM: 26, C.G_3D: 15}
+    assert len({v.INFO["name"] for v in ks.values()}) == 45
     assert all(v.INFO.get("engine") and v.INFO.get("slow") for v in ks.values())        # tagged slow + best quality in the grid
     # every skill that films many shots is tagged; only the two that are drawn in code in seconds are not
     assert {k for k, v in pipeline.SKILLS.items() if not v.INFO.get("slow")} == {"motion-graphics", "asmr-cutting"}
@@ -204,8 +204,10 @@ def test_new_styles_come_first_with_their_credit_and_script_formula(monkeypatch)
     from studio.skilllab import routes
     app = FastAPI()
     app.include_router(routes.router)
-    first = TestClient(app).get(routes.router.prefix).json()["skills"][:len(C.ANIM_NEW)]
-    assert {x["id"] for x in first} == {f"{C.PREFIX}anim-{k}" for k in C.ANIM_NEW}
+    listed = TestClient(app).get(routes.router.prefix).json()["skills"]
+    first = [x for x in listed if x.get("added")]
+    assert listed[:len(first)] == first                                            # every dated skill before every undated one
+    assert {f"{C.PREFIX}anim-{k}" for k in C.ANIM_NEW} <= {x["id"] for x in first}
     assert all(x["added"] == C.ADDED and x["credit"] for x in first)
     for k, g in C.SCRIPT_GUIDE.items():
         assert (paths.ASSETS / "anim" / "references" / "styles" / f"{g}.script.md").is_file(), k

@@ -21,6 +21,18 @@ Free per video. Speed depends on your hardware (see below).
 | Props | box, sphere, ball, gold_bar, balloon, wall, pillar, rock, tree, bullet, coin, car_block, planet, moon, sun_orb (motions: spin, float, fall, bounce, shake, fly) |
 | Camera | wide / medium / close; static, push_in, pull_out, orbit, pan, low_angle, track |
 
+## Lip-sync (free, local, on by default)
+
+A speaking shot's own narration recording gets analysed (`apps/animation_studio/studio/lipsync.py`, free and
+local - no AI avatar model, no API key) into mouth-shape cues, which open and close the mannequin's jaw to match
+the voice. Nothing to turn on: any shot that has a character and its own line of narration gets this automatically
+when it renders with Blender. It only moves the built-in mannequin's jaw right now - a Mixamo character you've added
+doesn't have that bone, so it keeps talking with its body language only.
+
+The cues come from [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) (MIT licence) when it's
+installed in the animation-studio image - set `RHUBARB_BIN` to its path, or put it on `PATH`. Without it, AVOS falls
+back to a loudness-based guess (louder = more open) that's cruder but needs nothing extra installed.
+
 ## Realistic people: add Mixamo characters and animations (free)
 
 1. Go to **mixamo.com** and sign in with a free Adobe account.

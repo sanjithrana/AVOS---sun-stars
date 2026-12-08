@@ -341,6 +341,11 @@ RUN = {"script": do_script, "voice": do_voice, "build": do_build, "video": do_vi
 # ---------- the skills ----------
 class KitSkill:
     STAGES, LABELS, RUN = STAGES, LABELS, RUN
+
+    @staticmethod
+    def subject_of(text: str) -> str:
+        """Keep a pasted script whole: "paste your own script (45+ words)" needs more than the default 120 characters."""
+        return str(text or "").strip()[:6000]
     last_stage = staticmethod(last_stage)
     reset = staticmethod(reset)
     outputs_of = staticmethod(outputs_of)

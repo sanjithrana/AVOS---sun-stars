@@ -87,6 +87,10 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
               </ol>
               {busy && <div className="mt-4"><Progress pct={r.progress?.pct} text={r.progress?.text ?? r.log[r.log.length - 1]?.text} since={r.createdAt} /></div>}
               {r.status === "error" && <p className="mt-4 border border-red-500/40 bg-red-500/5 p-3 text-xs" role="alert">{r.error}</p>}
+              {r.status === "done" && r.check && (r.check.ok
+                ? <p className="mt-4 border border-emerald-500/40 bg-emerald-500/5 p-3 text-xs">Render check passed: no black frames, freezes, gaps or clipping.</p>
+                : <div className="mt-4 border border-amber-500/50 bg-amber-500/10 p-3 text-xs" role="alert"><p className="font-semibold">Render check: watch these moments before you post</p>
+                    <ul className="mt-1 list-disc pl-5">{r.check.issues.map((x) => <li key={x}>{x}</li>)}</ul></div>)}
               <div className="mt-4 flex flex-wrap gap-2">
                 {busy ? <button type="button" onClick={() => stop.mutate()} className="inline-flex items-center gap-1.5 border border-border px-4 py-2 text-sm"><Square className="h-3.5 w-3.5" />Stop</button>
                   : r.status !== "done" ? <button type="button" onClick={() => resume.mutate()} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">Continue</button>
@@ -122,13 +126,14 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
                     <h2 className="font-semibold">{o.title}</h2>
                     {file && !busy && r.media === "media" && <button type="button" onClick={() => redo.mutate(o.step)} title="Make this again (and what comes after it)" className="inline-flex items-center gap-1 border border-border px-3 py-1 text-xs"><RotateCcw className="h-3.5 w-3.5" />Again</button>}
                   </div>
-                  <div className={`mt-3 flex items-center justify-center overflow-hidden bg-muted ${r.aspect ==="16:9" ?"aspect-video" : r.aspect ==="1:1" ?"aspect-square" :"aspect-[9/16]"}`}>
+                  {o.kind !== "text" && <div className={`mt-3 flex items-center justify-center overflow-hidden bg-muted ${r.aspect ==="16:9" ?"aspect-video" : r.aspect ==="1:1" ?"aspect-square" :"aspect-[9/16]"}`}>
                     {file ? (o.kind === "video"
                       ? <video key={`${file}-${v}`} src={skills.file(r.id, file, `${v}-${r.updatedAt}`)} controls playsInline className="h-full w-full object-contain" />
                       /* eslint-disable-next-line @next/next/no-img-element */
                       : <img src={skills.file(r.id, file, `${v}-${r.updatedAt}`)} alt={o.title} className="h-full w-full object-cover" />)
                       : <span className="flex flex-col items-center gap-2 p-6 text-center text-xs text-muted-foreground">{working ? <><Loader2 className="h-6 w-6 animate-spin" />Making it…</> : r.media === "prompts" ? "Prompt only" : "Waiting"}</span>}
-                  </div>
+                  </div>}
+                  {o.kind === "text" && working && <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Making it…</p>}
                   {file && <a href={skills.file(r.id, file)} download className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"><Download className="h-3.5 w-3.5" />Download</a>}
                   {file && o.kind === "video" && o.key === (r.outputs?.length ? r.outputs : OUT_FALLBACK).slice(-1)[0].key && <div className="mt-2"><QueueVideo url={skills.file(r.id, file)} title={r.title || "video"} /></div>}
                   {o.prompt && (r.prompts as Record<string, string> | undefined)?.[o.prompt] !== undefined && (

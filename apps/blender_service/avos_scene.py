@@ -429,6 +429,9 @@ BONES = [
     ("Spine2", (0, 0, 1.34), (0, 0, 1.46), "Spine1"),
     ("Neck", (0, 0, 1.48), (0, 0, 1.58), "Spine2"),
     ("Head", (0, 0, 1.58), (0, 0, 1.80), "Neck"),
+    # The jaw: a small hinge at the chin, pointing forward (-Y, toward camera) and down.
+    # apply_visemes() below rotates it with lip-sync cues; nothing else touches it.
+    ("Jaw", (0, -0.07, 1.645), (0, -0.125, 1.600), "Head"),
     ("LeftShoulder", (0.04, 0, 1.44), (0.17, 0, 1.44), "Spine2"),
     ("LeftArm", (0.17, 0, 1.44), (0.45, 0, 1.44), "LeftShoulder"),
     ("LeftForeArm", (0.45, 0, 1.44), (0.70, 0, 1.44), "LeftArm"),
@@ -563,6 +566,15 @@ def build_mannequin(variant: str, color: str | None) -> bpy.types.Object:
                              segments=24, ring_count=16)
         v.scale = (1.0, 0.6, 0.8)
         part(v, "Head", visor)
+    # Jaw + mouth: a small chin (skin) and a dark cavity behind it, both riding the Jaw
+    # bone, so apply_visemes() below can open/close the mouth with lip-sync cues.
+    jb = arm_data.bones[P + "Jaw"]
+    ja, jc = jb.head_local.copy(), jb.tail_local.copy()
+    part(_cylinder_between(ja, jc, 0.03 * w, 0.022 * w), "Jaw", skin)
+    mouth = _new_obj_from_op(bpy.ops.mesh.primitive_uv_sphere_add, radius=0.03 * w, location=jc,
+                             segments=12, ring_count=8)
+    mouth.scale = (1.3, 0.5, 0.6)
+    part(mouth, "Jaw", _mat("mouth_dark", "#4a221d", roughness=0.7))
     for side in ("Left", "Right"):
         limb(f"{side}Shoulder", 0.06, 0.06, top or skin, joint=False)
         limb(f"{side}Arm", 0.058, 0.048, skin)
@@ -815,6 +827,9 @@ def animate_builtin(rig, action: str, frames: int, fps: int, root_speed: float =
         # Hips local Y is world up, local Z is world forward (-y).
         hips.location = (hip_off[0], hip_off[2], hip_off[1])
         hips.keyframe_insert("location", frame=f)
+    # (the loop above already keys the Jaw bone to rest/closed at every frame, since no
+    # pose_fn mentions it; apply_visemes(), called after this by place_actor(), overwrites
+    # those keyframes with the real lip-sync values when the shot has them.)
     if action == "fall":  # tip the whole body over backwards
         base = rig.rotation_euler.copy()
         for f in range(1, frames + 1, step):
@@ -822,6 +837,43 @@ def animate_builtin(rig, action: str, frames: int, fps: int, root_speed: float =
             k = k * k
             rig.rotation_euler = (base.x - _deg(88) * k, base.y, base.z)
             rig.keyframe_insert("rotation_euler", frame=f)
+
+
+# -- lip-sync (the jaw bone built in build_mannequin above) ------------------------------
+#
+# `visemes`: [{"start": 0.0, "end": 0.18, "shape": "X"}, ...] - Rhubarb's nine-letter
+# mouth-shape alphabet (apps/animation_studio/studio/lipsync.py computes these, free and
+# local, from the shot's own narration .wav; nothing here calls out to anything).
+
+JAW_OPEN = {  # how open each shape is, 0 (closed) .. 1 (wide open) - keep in sync with
+    "A": 0.05, "B": 0.22, "C": 0.55, "D": 0.85, "E": 0.45,  # studio/lipsync.py's OPEN_AMT
+    "F": 0.35, "G": 0.30, "H": 0.40, "X": 0.0,
+}
+JAW_MAX_DEG = 22.0  # how far the jaw drops at a fully-open shape
+
+
+def _viseme_shape(cues: list[dict], t: float) -> str:
+    for c in cues:
+        if c["start"] <= t < c["end"]:
+            return str(c.get("shape") or "X").upper()
+    return "X"
+
+
+def apply_visemes(rig, cues: list[dict], frames: int, fps: int):
+    """Rotates the Jaw bone open/closed to match lip-sync cues. Only does anything for a
+    built-in mannequin (library/Mixamo characters don't have this bone) with cues to use."""
+    if not cues:
+        return
+    jaw = rig.pose.bones.get(P + "Jaw")
+    if jaw is None:
+        return
+    jaw.rotation_mode = "XYZ"
+    step = 2 if frames > 60 else 1
+    for f in list(range(1, frames + 1, step)) + [frames]:
+        t = (f - 1) / fps
+        amt = JAW_OPEN.get(_viseme_shape(cues, t), 0.0)
+        jaw.rotation_euler = (_deg(-JAW_MAX_DEG * amt), 0, 0)
+        jaw.keyframe_insert("rotation_euler", frame=f)
 
 
 # -- library assets (Mixamo etc.) ----------------------------------------------------
@@ -965,6 +1017,7 @@ def catalog(assets_dir: str | None) -> dict:
         "library_characters": lib["characters"],
         "library_animations": lib["animations"],
         "library_props": lib["props"],
+        "lipsync": True,  # the mannequin's Jaw bone opens/closes with an actor's "visemes"
     }
 
 
@@ -1015,6 +1068,8 @@ def place_actor(spec: dict, frames: int, fps: int, assets: Path | None):
     root.rotation_euler = (0, 0, math.radians(facing))
     if builtin:
         animate_builtin(rig, action if action in BUILTIN_ACTIONS else _closest_builtin(action), frames, fps)
+        if spec.get("visemes"):
+            apply_visemes(rig, spec["visemes"], frames, fps)
     if move_to:
         root.keyframe_insert("location", frame=1)
         root.location = end

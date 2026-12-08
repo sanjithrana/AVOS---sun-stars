@@ -42,6 +42,8 @@ ANIM_NEW = {
                          "fables, moral stories, folk tales", "From a storybook-animation prompt (sepia paper-puppet look), rewritten for AVOS.", "storybook-puppet"),
     "desi-story": ("Desi Story (Hindi / Bangla)", "Flat-vector everyday Indian scenes with simple characters, caption cards with key words in red and a big scene tag; narrated in Hindi or Bangla",
                    "Hindi and Bangla life stories with a lesson", "Format inspired by the Bangla story video builder; Hindi and Bangla narration through edge-tts.", "desi-story"),
+    "myth-buster-3d": ("Myth-Buster 3D", "Glossy stylized 3D that flips a story everyone believes, with neon-green 'look here' and red danger annotations, fast cuts, punch-ins and shakes",
+                       "\"what really happened\" history and science myths", "Script formula and look rules from the Zack D Films-style short skill (Higgsfield workflow), rebuilt for AVOS's code-drawn 3D player.", "myth-buster-3d"),
     "pop-art": ("Pop Art Comic", "Loud flat colours, thick heavy outlines, halftone dots, starbursts and sound words, colour printed off the ink", "loud gags with one big moment, reactions", _TS, "toonshorts"),
     "x-ray": ("X-ray Scan", "Glowing see-through outlines on a dark scanner screen; a scan bar reveals the machine inside", "what is really inside, how things work", _TS, "toonshorts"),
     "pencil-sketch": ("Pencil Sketchbook", "Boiling graphite lines and hatching on a sketchbook page, with one real object on the paper", "clever quiet stories, doodles that come alive", _TS, "toonshorts"),

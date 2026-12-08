@@ -429,7 +429,7 @@ def do_shoot(pid: str, only: str | None = None) -> None:
                 prompts.record_all(mk, "ok")
             skills.tick("motion", not info.get("fallback"), str(info.get("note") or ""))
         elif shot["engine"] == "blender":
-            data, info = engines.blender(s, p, shot, key, shot["seconds"])
+            data, info = engines.blender(s, p, shot, key, shot["seconds"], line if line.is_file() else None)
         else:
             data, info = engines.still(s, shot, key, shot["seconds"], "", shot.get("_end"))
         shot.pop("_end", None)

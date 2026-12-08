@@ -8,7 +8,7 @@ export interface SkillInfo {
   note?: string; added?: string; engine?: boolean; slow?: string; slow_label?: string; cta?: [string, string]; free?: boolean; styles?: [string, string][]; motions?: [string, string][]; motions_label?: string; hands?: [string, string][]; hands_label?: string; characters?: { id: string; name: string; about: string }[]; default_cast?: { founder: string };
 }
 export interface RunOutput {
-  key: string; step: StepId; title: string; kind: "image" | "video"; prompt?: string | null; file?: string | null;
+  key: string; step: StepId; title: string; kind: "image" | "video" | "text"; prompt?: string | null; file?: string | null;
 }
 export interface Lock { subject: string; form: string; finish: string; palette: string; shell: string; hidden: string[]; anatomy: string; torso: string; sequence: string[]; reveal: string }
 export interface Source { title: string; url: string }
@@ -25,7 +25,7 @@ export interface Run {
   id: string; skill: string; subject: string; title: string; aspect: string; seconds: number; media: "media" | "prompts"; status: RunStatus; stage: StepId;
   error?: string | null; lock?: Lock; prompts?: { compact: string; transformed: string; video: string }; compact?: string; transformed?: string; video?: string; engine?: string;
   steps: Partial<Record<string, { status: "working" | "done" | "error"; model?: string; note?: string }>>; log: { t: string; kind: string; text: string }[];
-  style?: string; motion?: string; voice?: "male" | "female"; review?: boolean; plan_ok?: boolean; characters?: { founder?: string }; research?: Research; script?: { title: string; scenes: Scene[] }; cast?: Record<string, string>; finalSeconds?: number;
+  style?: string; motion?: string; voice?: "male" | "female"; review?: boolean; plan_ok?: boolean; characters?: { founder?: string }; research?: Research; script?: { title: string; scenes: Scene[] }; cast?: Record<string, string>; finalSeconds?: number; check?: { ok: boolean; issues: string[]; at?: string };
   busy: boolean; stages: { id: StepId; label: string }[]; version?: number; updatedAt: string; thumb?: string;
   skillName?: string; outputs?: RunOutput[];
 }

@@ -189,7 +189,7 @@ async def patch(pid: str, req: Request) -> Any:
     if not store.exists(pid):
         return err(404, "no such run")
     b = await _body(req)
-    edits = {k: " ".join(str(v).split())[:6000] for k, v in (b.get("prompts") or {}).items() if (k in ("compact", "transformed", "video") or (k == "script" and str(pid_skill(pid)).startswith("kit-"))) and str(v).strip()}
+    edits = {k: " ".join(str(v).split())[:6000] for k, v in (b.get("prompts") or {}).items() if (k in ("compact", "transformed", "video") or (k == "script" and (str(pid_skill(pid)).startswith("kit-") or pid_skill(pid) == "ink-cel-film"))) and str(v).strip()}
     narr = {int(k): " ".join(str(v).split())[:400] for k, v in (b.get("narration") or {}).items() if str(k).isdigit() and str(v).strip()}
     motion = b.get("motion") if b.get("motion") in ("video", "poses") else None
     def f(p: dict) -> None:

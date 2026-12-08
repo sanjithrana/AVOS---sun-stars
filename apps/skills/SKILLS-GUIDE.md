@@ -13,6 +13,18 @@ skills (script, voice, animation, video), nothing to install. Each is one guide 
 upstream skills for Claude Code are in `skills/toonshorts/` and `skills/cartoon-short/` (see their `README-AVOS.md`).
 Skills with an `added` date are listed first; the grid tags them New for 45 days.
 
+Also added the same day:
+- **Ink Cel Film (drawn in code)**, a Skill Lab skill with its own Python render engine (`skilllab/inkcel/`): plan
+  (script, 3 titles, facts, cast, sets, palette, shots) -> voice -> design sheet and shot stills -> film. No picture or
+  video model. See `skills/ink-cel-animator/README-AVOS.md`.
+- **Myth-Buster 3D**, a kit animation style from the Zack D Films-style skill (`skills/zack-d-films/`).
+- **Real-Footage Documentary** (Skill Lab): narration + real clips from Wikimedia Commons and NASA (Pexels with a key),
+  reuse-safe licences only, every clip credited. And a **render check** after every Skill Lab run (black frames,
+  freezes, silence, clipping). Both are ideas from OpenMontage, written fresh: OpenMontage is AGPL-3.0, so none of its
+  code or files are in this Apache-2.0 repo. How to run it next to AVOS: `skills/openmontage-companion/SKILL.md`.
+- Instruction files for Claude Code: `ink-cel-animator`, `zack-d-films`, `bhul-bill-video-builder` (all as supplied,
+  no licence included) and `rare-breed-reels` (a script coach written for AVOS).
+
 ## Where the prompts actually live
 
 Worth knowing before anyone tries to improve them: **most of the prompt engineering is in Python, not in the
