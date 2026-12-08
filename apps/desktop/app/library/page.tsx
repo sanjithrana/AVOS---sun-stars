@@ -4,13 +4,34 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Film, Search } from "lucide-react";
+import { CalendarClock, Film, Search } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { library, type LibraryItem as Item0 } from "@/lib/activity";
 
 type LibraryItem = Item0 & { createdAt?: string };
 import { Tag, type TagTone } from "@/components/ui/Tag";
 import { QueueVideo } from "@/components/youtube/QueueVideo";
+import { autoclip } from "@/lib/autoclip";
+
+/** Auto Clip videos old enough to be cleared: one line each, opening the video where you post, download, keep or delete it. */
+function CleanupNotice() {
+  const q = useQuery({ queryKey: ["autoclip", "cleanup"], queryFn: autoclip.cleanup, refetchInterval: 60000, retry: false });
+  const due = q.data?.due ?? [];
+  if (!due.length) return null;
+  return (
+    <div role="alert" className="border border-amber-500/60 bg-amber-500/10 p-4 text-sm">
+      <p className="flex items-center gap-2 font-semibold"><CalendarClock className="h-4 w-4 text-amber-500" />
+        {due.length} video{due.length !== 1 ? "s are" : " is"} {q.data?.keep_days}+ days old and will be deleted from the app</p>
+      <p className="mt-1 text-muted-foreground">Open each one to post or download its clips, keep it 30 more days, or delete it. Nothing is deleted without your click.</p>
+      <ul className="mt-2 space-y-1">
+        {due.map((d) => (
+          <li key={d.id}><Link className="underline underline-offset-2 hover:text-signal" href={`/autoclip?open=${d.id}`}>{d.title}</Link>
+            <span className="ml-2 text-xs text-muted-foreground">{d.clips} clips · {d.posted} posted · {d.mb} MB</span></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 const STATE_LABEL: Record<string, string> = {
   running: "Working", waiting: "Needs you", done: "Ready", error: "Stopped with an error", stopped: "Stopped",
@@ -71,6 +92,7 @@ function Library() {
     <AppShell header={<span className="text-lg font-semibold">Library</span>}>
       <div className="w-full space-y-6 px-4 py-6 md:px-8 2xl:px-12">
         <p className="text-[13.5px] text-muted-foreground">Videos, films, clips and runs from every studio, newest first</p>
+        <CleanupNotice />
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

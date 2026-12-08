@@ -1,0 +1,10 @@
+{
+  "lang": "en",
+  "lines": [
+    {"shot": "meet",   "text": "Meet Tomato. He wants to touch the sun."},
+    {"shot": "walk",   "text": "So he climbs the tallest hill."},
+    {"shot": "jump",   "text": "He jumps. Not even close.", "pause": 0.3},
+    {"shot": "flower", "text": "Then a giant flower lifts him up."},
+    {"shot": "end",    "text": "Still no sun. But what a view."}
+  ]
+}

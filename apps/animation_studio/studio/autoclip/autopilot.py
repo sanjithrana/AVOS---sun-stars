@@ -214,7 +214,7 @@ def refresh_stats(force: bool = False) -> int:
                     for x in job["clips"]:
                         if x["n"] == num:
                             x["stats"] = data[vid] | {"at": store.now()}
-                store.update(jid, f)
+                store.update(jid, f, touch=False)      # new view counts are not a change you made: keep the video's date
                 n += 1
     return n
 

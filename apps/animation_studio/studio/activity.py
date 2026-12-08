@@ -17,8 +17,8 @@ STATES = {"working": "running", "waiting": "waiting", "error": "error", "done": 
 
 
 def _item(studio: str, kind: str, rid: str, title: str, state: str, stage: str, updated: str | None, href: str, thumb: str | None = None, needs: int = 0,
-          error: str | None = None, style: str = "", video: str | None = None) -> dict:
-    return {"style": style, "studio": studio, "kind": kind, "id": rid, "title": (title or rid)[:90], "state": state, "stage": stage, "updatedAt": updated or "",
+          error: str | None = None, style: str = "", video: str | None = None, created: str | None = None) -> dict:
+    return {"createdAt": created or "", "style": style, "studio": studio, "kind": kind, "id": rid, "title": (title or rid)[:90], "state": state, "stage": stage, "updatedAt": updated or "",
             "href": href, "thumb": thumb, "needs": needs, "error": (error or "")[:200], "video": video}
 
 
@@ -30,7 +30,7 @@ def _explainer() -> list[dict]:
         label = pipeline.LABELS.get(r.get("stage") or "", r.get("stage") or "")
         out.append(_item("Explainer", "video", r["id"], r.get("title") or r.get("brief"), st, label, r.get("updatedAt"), f"/explainer/{r['id']}",
                          f"/studio-api/explainer/{r['id']}/files/{r['thumb']}" if r.get("thumb") else None, 1 if st == "waiting" else 0, r.get("error"),
-                         video=f"/studio-api/explainer/{r['id']}/files/{r['final']}" if st == "done" and r.get("final") else None))
+                         video=f"/studio-api/explainer/{r['id']}/files/{r['final']}" if st == "done" and r.get("final") else None, created=r.get("createdAt")))
     return out
 
 
@@ -42,7 +42,7 @@ def _stickman() -> list[dict]:
         st = STATES.get(r.get("status") or "", "done")
         out.append(_item("Stickman", "video", r["id"], r.get("title") or r.get("event"), st, labels.get(r.get("stage") or "", r.get("stage") or ""), r.get("updatedAt"),
                          f"/stickman/{r['id']}", f"/studio-api/stickman/{r['id']}/files/{r['thumb']}" if r.get("thumb") else None, 1 if st == "waiting" else 0, r.get("error"),
-                         video=f"/studio-api/stickman/{r['id']}/files/{r['final']}" if st == "done" and r.get("final") else None))
+                         video=f"/studio-api/stickman/{r['id']}/files/{r['final']}" if st == "done" and r.get("final") else None, created=r.get("createdAt")))
     return out
 
 
@@ -60,7 +60,7 @@ def _skills() -> list[dict]:
         out.append(_item("Skills", r.get("skill") or "skill", r["id"], r.get("title") or r.get("subject"), st, label,
                          r.get("updatedAt"), f"/skills/{r['id']}", f"/studio-api/skills/{r['id']}/files/{r['thumb']}" if r.get("thumb") else None,
                          1 if st == "waiting" else 0, r.get("error"), style or "",
-                         video=f"/studio-api/skills/{r['id']}/files/{r['video']}" if st == "done" and r.get("video") else None))
+                         video=f"/studio-api/skills/{r['id']}/files/{r['video']}" if st == "done" and r.get("video") else None, created=r.get("createdAt")))
     return out
 
 
@@ -86,7 +86,7 @@ def _films() -> list[dict]:
 
 
 def _autoclip() -> list[dict]:
-    from .autoclip import pipeline, store
+    from .autoclip import cleanup, pipeline, store
     out = []
     for r in store.listing():
         st = STATES.get(r.get("status") or "", "done")
@@ -102,8 +102,11 @@ def _autoclip() -> list[dict]:
                 thumb = f"/studio-api/autoclip/jobs/{r['id']}/file/{clip['thumb']}" if clip else None
             except Exception:  # noqa: BLE001 - a missing picture must not hide the video
                 thumb = None
-        out.append(_item("Auto Clip", "clips", r["id"], r.get("title"), st, label, r.get("updatedAt"), f"/autoclip?open={r['id']}", thumb, 0, r.get("error"),
-                         "GTA 6 clips" if r.get("preset") == "gta6" else ""))
+        needs = 0
+        if st != "running" and cleanup.is_due(r):          # 30 days old: ask before it is deleted (never deleted without a click)
+            st, label, needs = "waiting", "Older than " + str(cleanup.keep_days()) + " days: post, download or keep it", 1
+        out.append(_item("Auto Clip", "clips", r["id"], r.get("title"), st, label, r.get("updatedAt"), f"/autoclip?open={r['id']}", thumb, needs, r.get("error"),
+                         "GTA 6 clips" if r.get("preset") == "gta6" else "", created=r.get("createdAt")))
     return out
 
 
@@ -139,7 +142,7 @@ def everything(limit: int = 500) -> dict:
             items += src()
         except Exception:  # noqa: BLE001 - one studio's trouble must not hide the others
             continue
-    items.sort(key=lambda x: x.get("updatedAt") or "", reverse=True)
+    items.sort(key=lambda x: x.get("createdAt") or x.get("updatedAt") or "", reverse=True)     # newest made first; view counts do not reorder it
     items = items[:max(1, min(2000, int(limit or 500)))]
 
     def tally(key: str) -> list[dict]:

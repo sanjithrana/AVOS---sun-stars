@@ -1,0 +1,8 @@
+# links made by scripts/setup.sh
+*/node_modules
+*/tools
+*/lib
+# renders
+*/out/
+*.wav
+*.mp4

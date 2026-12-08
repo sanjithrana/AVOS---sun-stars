@@ -1,0 +1,10 @@
+{
+  "name": "toonshorts-kit",
+  "private": true,
+  "type": "module",
+  "description": "Shared tools for code-made animated Shorts: headless Chrome frame capture, render, contact sheets, code-made sound.",
+  "dependencies": {
+    "puppeteer-core": "25.19.0",
+    "three": "0.187.0"
+  }
+}

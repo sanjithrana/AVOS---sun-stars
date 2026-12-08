@@ -60,7 +60,8 @@ def whisper_pick() -> str:
 
 
 def view(job: dict) -> dict:
-    return {**job, "busy": pipeline.busy(job["id"]), "stages": [{"id": s, "label": pipeline.LABELS[s]} for s in pipeline.STAGES]}
+    from . import cleanup
+    return {**job, "busy": pipeline.busy(job["id"]), "stages": [{"id": s, "label": pipeline.LABELS[s]} for s in pipeline.STAGES], "cleanup": cleanup.info(job)}
 
 
 def public_settings() -> dict:
@@ -374,11 +375,61 @@ def stop_job(jid: str) -> Any:
 
 @router.delete("/jobs/{jid}")
 def delete_job(jid: str) -> Any:
+    from . import cleanup
     if not store.exists(jid):
         return err(404, "no such job")
-    pipeline.stop(jid)
-    shutil.rmtree(store.jdir(jid), ignore_errors=True)
+    try:
+        cleanup.remove(jid)                          # refuses while a post of it still waits in the queue (its file is needed)
+    except ValueError as e:
+        return err(409, str(e))
     return {"ok": True}
+
+
+@router.get("/cleanup")
+def cleanup_list() -> Any:
+    """Videos old enough to be offered for deletion (nothing is deleted without a click)."""
+    from . import cleanup
+    return {"keep_days": cleanup.keep_days(), "due": cleanup.due()}
+
+
+@router.post("/cleanup")
+async def cleanup_settings(req: Request) -> Any:
+    """{"keep_days": 30} - after how many days to ask (0 = never ask)."""
+    from . import cleanup
+    b = await req.json()
+    try:
+        days = max(0, min(365, int(b.get("keep_days"))))
+    except (TypeError, ValueError):
+        return err(400, "keep_days must be a number of days (0 turns the question off).")
+    st = store.settings()
+    st["cleanup_days"] = days
+    store.save_settings(st)
+    return {"keep_days": cleanup.keep_days(), "due": cleanup.due()}
+
+
+@router.post("/jobs/{jid}/keep")
+async def keep_job(jid: str, req: Request) -> Any:
+    """Keep this video longer: ask again in {"days": 30} days."""
+    from . import cleanup
+    if not store.exists(jid):
+        return err(404, "no such job")
+    try:
+        b = await req.json()
+    except Exception:  # noqa: BLE001 - no body: the default
+        b = {}
+    return view(cleanup.keep(jid, int(b.get("days") or cleanup.DEFAULT_DAYS)))
+
+
+@router.get("/jobs/{jid}/clips.zip")
+def clips_zip(jid: str) -> Any:
+    """Every finished clip of this video in one zip, to keep before it is deleted."""
+    from starlette.background import BackgroundTask
+    from . import cleanup
+    if not store.exists(jid):
+        return err(404, "no such job")
+    z = cleanup.clips_zip(jid)
+    name = re.sub(r"[^\w .()-]+", "", store.load(jid).get("title") or "").strip()[:60] or "clips"
+    return FileResponse(z, media_type="application/zip", filename=f"{name} clips.zip", background=BackgroundTask(z.unlink, missing_ok=True))
 
 
 @router.get("/jobs/{jid}/file/{name:path}")

@@ -2,6 +2,17 @@
 
 Updated 9 November 2026.
 
+## Added 8 December 2026: 15 new animation styles (top of the Video skills page, tagged New)
+
+Ink Cel Cartoon, Cartoon World Story, Storybook Paper Puppets, Desi Story (Hindi / Bangla), and eleven looks from the
+toonshorts skill (Pop Art Comic, X-ray Scan, Pencil Sketchbook, Miniature Town, Toy Bricks, Oil Paint, Paper Collage,
+Lo-fi Night, Cel Anime, Round Folk, Kinetic Type). They are kit animation styles: same four stages as the other kit
+skills (script, voice, animation, video), nothing to install. Each is one guide in
+`animation_studio/studio/kits/assets/anim/references/styles/<name>.md`, and the first four also have a
+`<name>.script.md` with their own story formula. Hindi and Bangla scripts get a Hindi or Bangla edge-tts voice. The full
+upstream skills for Claude Code are in `skills/toonshorts/` and `skills/cartoon-short/` (see their `README-AVOS.md`).
+Skills with an `added` date are listed first; the grid tags them New for 45 days.
+
 ## Where the prompts actually live
 
 Worth knowing before anyone tries to improve them: **most of the prompt engineering is in Python, not in the

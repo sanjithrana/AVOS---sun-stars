@@ -5,6 +5,7 @@ import { CheckCircle2, ExternalLink, Loader2, Send, Square, Trash2, RotateCw } f
 import { Progress } from "@/components/shared/Progress";
 import { autoclip, type Clip, type Job, type Overview } from "@/lib/autoclip";
 import { SceneEditor } from "./SceneEditor";
+import { CleanupBanner } from "./CleanupBanner";
 import { PolishEditor } from "./PolishEditor";
 import { Note, btn, btnPrimary, field, mmss } from "./ui";
 
@@ -242,6 +243,8 @@ export function JobView({ id, ov, onGone }: { id: string; ov: Overview; onGone: 
           {!j.busy && <button className={btn} onClick={() => confirm("Delete this video and its clips?") && act.mutate("remove")} aria-label="Delete"><Trash2 className="h-4 w-4" /></button>}
         </div>
       </div>
+      <CleanupBanner job={j} onGone={onGone} />
+      {act.error && <Note tone="err">{(act.error as Error).message}</Note>}
       {j.error && <Note tone="err">{j.error}</Note>}
       <StageTimes j={j} />
       {j.busy && (j.progress ? <Progress pct={j.progress.pct} text={j.progress.text} since={j.createdAt} /> : <Progress text={last?.text} since={j.createdAt} />)}

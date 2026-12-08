@@ -118,7 +118,11 @@ def do_script(pid: str) -> None:
         raise RuntimeError("This skill needs an AI writer (the crew writes the script and the animation code). Pick one in Models, "
                            "or paste your own script (45+ words) to use your words.")
     seconds = int(p.get("seconds") or DEFAULT_SECONDS)
-    sc = author.write_script(s, kit_dir, p["subject"], seconds, _log(pid))
+    guide = None
+    if kind == "anim" and key in C.SCRIPT_GUIDE:       # a style with its own story formula (Ink Cel, Cartoon World, ...)
+        g = paths.ASSETS / "anim" / "references" / "styles" / f"{C.SCRIPT_GUIDE[key]}.script.md"
+        guide = g.read_text("utf-8") if g.is_file() else None
+    sc = author.write_script(s, kit_dir, p["subject"], seconds, _log(pid), guide=guide)
     base.put(pid, kitScript=sc, title=sc["title"], prompts={"script": sc["script"]})
     base.step(pid, "script", status="done", note="Your own script, kept word for word" if sc.get("own") else f"{len(sc['script'].split())} words written")
 
@@ -374,6 +378,11 @@ class KitSkill:
                        "style3d": "3D style kit from Anylancer's free Claude 3D Styles (three.js MIT)."}[kind],
             "engine": True, "slow_label": "slow · best quality", "slow": "Takes a while (about 10-40 min) but gives the best output: every frame is drawn one by one with its own sound",
         }
+        if kind == "anim" and key in C.CREDIT:          # added later: its own credit, and a date so the page shows it first
+            self.INFO["credit"], self.INFO["added"] = C.CREDIT[key], C.ADDED
+            if key == "desi-story":
+                self.INFO["input"] = "A topic in Hindi or Bangla (e.g. ईमानदार दुकानदार की कहानी), or paste your own Hindi / Bangla script (45+ words), kept word for word"
+                self.INFO["examples"] = ["ईमानदार दुकानदार और खोया हुआ बटुआ", "एक छोटी सी गलती ने बदल दी किस्मत", "সৎ রিকশাওয়ালার গল্প"]
 
 
 def skills() -> dict[str, KitSkill]:

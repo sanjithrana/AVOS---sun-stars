@@ -1,0 +1,26 @@
+{
+  "duration": 12,
+  "seed": 11,
+  "fade_in": 0.2,
+  "fade_out": 0.8,
+  "cues": [
+    {"type": "bed", "from": 0, "to": 12, "kind": "wind", "level": 0.1},
+    {"type": "pad", "from": 0, "to": 12, "notes": ["F3", "C4", "F4", "A4"], "level": 0.1, "rise": 1.5},
+    {"type": "tune", "at": 0.2, "bpm": 132, "notes": ["F5", "A5", "C6", "A5", "G5", null, "F5", "G5", "A5", null, "C6", null], "inst": "marimba", "level": 0.16},
+    {"type": "steps", "from": 0.2, "to": 3.0, "every": 0.3, "level": 0.16, "kind": "soft"},
+    {"type": "pop", "at": 3.35, "level": 0.35, "pitch": 1100},
+    {"type": "boing", "at": 4.55, "level": 0.25, "pitch": 320},
+    {"type": "boing", "at": 5.05, "level": 0.25, "pitch": 360},
+    {"type": "boing", "at": 5.55, "level": 0.25, "pitch": 400},
+    {"type": "slide", "at": 6.0, "len": 0.6, "from_note": "E5", "to_note": "A4", "level": 0.18},
+    {"type": "steps", "from": 5.0, "to": 6.9, "every": 0.38, "level": 0.18, "kind": "hard", "pan": 0.4},
+    {"type": "pop", "at": 7.3, "level": 0.25, "pitch": 700},
+    {"type": "click", "at": 7.75, "level": 0.2, "pitch": 2400},
+    {"type": "thud", "at": 8.45, "level": 0.55, "pitch": 75},
+    {"type": "rustle", "at": 8.47, "len": 0.9, "level": 0.3},
+    {"type": "whoosh", "at": 8.75, "len": 0.45, "level": 0.3, "dir": "down"},
+    {"type": "pop", "at": 9.2, "level": 0.45, "pitch": 500},
+    {"type": "chime", "at": 10.0, "note": "A6", "level": 0.25},
+    {"type": "tune", "at": 10.2, "bpm": 132, "notes": ["C6", "A5", "F5", "C6", "F6"], "inst": "bell", "level": 0.16}
+  ]
+}

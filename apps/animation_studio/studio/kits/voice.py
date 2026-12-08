@@ -7,6 +7,23 @@ import json
 from pathlib import Path
 
 VOICES = {"male": "en-US-GuyNeural", "female": "en-US-JennyNeural"}
+# The narration's own script picks the language: Devanagari -> Hindi, Bengali -> Bangla (edge-tts neural voices).
+LANG_VOICES = {"hi": {"male": "hi-IN-MadhurNeural", "female": "hi-IN-SwaraNeural"},
+               "bn": {"male": "bn-IN-BashkarNeural", "female": "bn-IN-TanishaaNeural"}}
+
+
+def lang_of(text: str) -> str:
+    """'hi', 'bn' or 'en', by which script most of the letters are in."""
+    dev = sum(1 for ch in text if "\u0900" <= ch <= "\u097f")
+    ben = sum(1 for ch in text if "\u0980" <= ch <= "\u09ff")
+    letters = sum(1 for ch in text if ch.isalpha()) or 1
+    if max(dev, ben) / letters < 0.3:
+        return "en"
+    return "hi" if dev >= ben else "bn"
+
+
+def voice_for(script: str, who: str) -> str:
+    return LANG_VOICES.get(lang_of(script), VOICES).get(who, LANG_VOICES.get(lang_of(script), VOICES)["male"])
 
 
 def _kit_voice(kit_dir: Path):
@@ -38,7 +55,7 @@ def narrate(script: str, who: str, out_dir: Path, kit_dir: Path | None = None) -
     """Write voice.mp3 and words.json into out_dir. Returns {file, words, seconds}."""
     out_dir.mkdir(parents=True, exist_ok=True)
     mp3 = out_dir / "voice.mp3"
-    spoken = asyncio.run(_speak(_plain(script), VOICES.get(who, VOICES["male"]), mp3))
+    spoken = asyncio.run(_speak(_plain(script), voice_for(script, who), mp3))
     if not spoken or not mp3.is_file() or mp3.stat().st_size < 800:
         raise RuntimeError("Edge TTS returned no audio (it needs an internet connection).")
     words = None

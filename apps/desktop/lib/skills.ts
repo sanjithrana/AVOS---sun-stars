@@ -5,7 +5,7 @@ export type StepId = string;
 export interface SkillInfo {
   id: string; name: string; group: string; kind: string; made_for: string; about: string; input: string; outputs: string[];
   aspect: string; aspects?: string[]; seconds: number[]; lengths?: { seconds: number; scenes: number; each: number }[]; default_seconds: number; native_audio: boolean; examples: string[]; credit: string; make?: [string, string][];
-  note?: string; engine?: boolean; slow?: string; slow_label?: string; cta?: [string, string]; free?: boolean; styles?: [string, string][]; motions?: [string, string][]; motions_label?: string; hands?: [string, string][]; hands_label?: string; characters?: { id: string; name: string; about: string }[]; default_cast?: { founder: string };
+  note?: string; added?: string; engine?: boolean; slow?: string; slow_label?: string; cta?: [string, string]; free?: boolean; styles?: [string, string][]; motions?: [string, string][]; motions_label?: string; hands?: [string, string][]; hands_label?: string; characters?: { id: string; name: string; about: string }[]; default_cast?: { founder: string };
 }
 export interface RunOutput {
   key: string; step: StepId; title: string; kind: "image" | "video"; prompt?: string | null; file?: string | null;

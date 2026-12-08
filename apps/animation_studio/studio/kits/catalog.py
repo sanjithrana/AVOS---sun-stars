@@ -28,6 +28,36 @@ ANIM = {
     "3d-movie": ("3D Movie style", "Glossy toy-like materials, soft reflections, cinematic camera", "products, stories, trailers"),
 }
 
+# Added 8 Dec 2026. Each is one style guide in assets/anim/references/styles/<key>.md (plus an optional <key>.script.md for the
+# narration). `added` puts them at the top of the Video skills page with a "New" tag for NEW_DAYS days.
+ADDED = "2026-12-08"
+NEW_DAYS = 45
+_TS = "Look rules adapted from the toonshorts skill by Sannat Kumar (MIT), github.com/sannatkrdev-art/toonshorts-skill."
+ANIM_NEW = {
+    "ink-cel": ("Ink Cel Cartoon", "An old hand-inked cartoon cel: dip-pen ink that swells and tapers, 4-5 locked flat colours, lumpy caricature heads, two-tone hard light and an old-print finish",
+                "true stories, history, legends, \"what if\" tales", "Style rules from the Ink Cel Animator prompt, rewritten for AVOS's code-drawn player.", "ink-cel"),
+    "cartoon-world": ("Cartoon World Story", "Flat 2D bean-head, stick-limb characters in a colourful painted world with ink outlines, warm light and gliding cameras",
+                      "surprising true stories that teach one idea, business lessons", "Script formula and look numbers from the free cartoon-short skill (engine and style research by Mr omi, MIT; adapted by Gydo).", "cartoon-world"),
+    "storybook-puppet": ("Storybook Paper Puppets", "A warm sepia storybook: paper cut-out puppets on painterly paper, cream thought bubbles, slow push-ins and big key-word captions",
+                         "fables, moral stories, folk tales", "From a storybook-animation prompt (sepia paper-puppet look), rewritten for AVOS.", "storybook-puppet"),
+    "desi-story": ("Desi Story (Hindi / Bangla)", "Flat-vector everyday Indian scenes with simple characters, caption cards with key words in red and a big scene tag; narrated in Hindi or Bangla",
+                   "Hindi and Bangla life stories with a lesson", "Format inspired by the Bangla story video builder; Hindi and Bangla narration through edge-tts.", "desi-story"),
+    "pop-art": ("Pop Art Comic", "Loud flat colours, thick heavy outlines, halftone dots, starbursts and sound words, colour printed off the ink", "loud gags with one big moment, reactions", _TS, "toonshorts"),
+    "x-ray": ("X-ray Scan", "Glowing see-through outlines on a dark scanner screen; a scan bar reveals the machine inside", "what is really inside, how things work", _TS, "toonshorts"),
+    "pencil-sketch": ("Pencil Sketchbook", "Boiling graphite lines and hatching on a sketchbook page, with one real object on the paper", "clever quiet stories, doodles that come alive", _TS, "toonshorts"),
+    "mini-town": ("Miniature Town", "A toy hill town from above with tilt-shift blur, glossy toy cars and tiny people", "giant-meets-tiny gags, how a place works", _TS, "toonshorts"),
+    "toy-bricks": ("Toy Bricks", "Tabletop stop-motion with generic studded plastic bricks, on 2s", "build and fall-apart gags, parts snapping into place", _TS, "toonshorts"),
+    "oil-paint": ("Oil Paint", "Thick bristle brush strokes with raised paint edges on canvas, boiling and wet", "transformations, calm emotional moments, nature", _TS, "toonshorts"),
+    "paper-collage": ("Paper Collage", "Torn magazine paper, halftone, newsprint, tape and crayon, posed at 10 fps", "punchy explainers, lists, history in 30 seconds", _TS, "toonshorts"),
+    "lofi-night": ("Lo-fi Night", "A cosy 90s-anime night city with a huge moon, rain, neon and a VHS finish", "mood pieces, late-night stories, quiet twists", _TS, "toonshorts"),
+    "cel-anime": ("Cel Anime", "Clean anime cels: plum ink, one hard shadow step, big eyes, huge cumulus skies", "character moments, slice of life, anime-style hooks", _TS, "toonshorts"),
+    "round-folk": ("Round Folk", "Simple people with flat sticker faces in a sunlit, lit little world; acting in the face", "true stories with people, comedies of manners", _TS, "toonshorts"),
+    "kinetic-type": ("Kinetic Type", "Huge bold words slamming in on the beat on saturated blue; letters split, stretch and bend", "hooks, lists, quotes, punchlines", _TS, "toonshorts"),
+}
+ANIM.update({k: v[:3] for k, v in ANIM_NEW.items()})
+CREDIT = {k: v[3] for k, v in ANIM_NEW.items()}
+SCRIPT_GUIDE = {k: v[4] for k, v in ANIM_NEW.items()}       # styles/<name>.script.md, read when the writer writes the narration
+
 STYLES3D = {
     "toy-diorama": ("Toy Diorama", "a toy world on a floating slab of land, drone camera", "journeys, supply chains, step-by-step places"),
     "soft-clay": ("Soft Clay", "plasticine stop-motion on a paper sweep", "growth, nature, kids' science, cooking"),

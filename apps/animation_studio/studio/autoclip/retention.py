@@ -48,7 +48,7 @@ def refresh(force: bool = False, reader: Callable[..., dict | None] | None = Non
             except Exception:  # noqa: BLE001 - the next pass tries again
                 continue
             if data:
-                store.update(j["id"], lambda x, nn=c["n"], d=data: [y.update(retention=d | {"at": store.now()}) for y in x["clips"] if y["n"] == nn])
+                store.update(j["id"], lambda x, nn=c["n"], d=data: [y.update(retention=d | {"at": store.now()}) for y in x["clips"] if y["n"] == nn], touch=False)
                 n += 1
     return {"updated": n, "needs_reconnect": sorted(bad)}
 

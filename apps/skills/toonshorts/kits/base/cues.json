@@ -1,0 +1,16 @@
+{
+  "duration": 6,
+  "seed": 7,
+  "fade_in": 0.2,
+  "fade_out": 0.6,
+  "cues": [
+    {"type": "bed", "from": 0, "to": 6, "kind": "room", "level": 0.15},
+    {"type": "pad", "from": 0, "to": 6, "notes": ["C3", "G3", "C4", "E4"], "level": 0.12, "rise": 1.5},
+    {"type": "tune", "at": 0.3, "bpm": 110, "notes": ["C5", "E5", "G5", null, "E5", "G5", "C6"], "inst": "marimba", "level": 0.18},
+    {"type": "steps", "from": 0.4, "to": 2.2, "every": 0.3, "level": 0.2, "kind": "soft"},
+    {"type": "whoosh", "at": 2.6, "len": 0.5, "level": 0.35, "dir": "up"},
+    {"type": "boing", "at": 3.1, "level": 0.3, "pitch": 280},
+    {"type": "thud", "at": 3.9, "level": 0.5, "pitch": 65},
+    {"type": "chime", "at": 4.4, "note": "E6", "level": 0.25}
+  ]
+}

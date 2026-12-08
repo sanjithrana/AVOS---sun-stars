@@ -13,6 +13,11 @@ import { Tag, TagButton } from "@/components/ui/Tag";
  * search and category: a grid of covers you can scan beats a list you have to scroll. Covers live at
  * /skills/<id>.jpg; a skill without one gets a lettered tile rather than a broken image.
  */
+const NEW_DAYS = 45;
+/** Added in the last NEW_DAYS days: listed first (the server sorts by `added`) and tagged New. */
+export const isNew = (s: SkillInfo) => !!s.added && Date.now() - Date.parse(s.added) < NEW_DAYS * 86_400_000;
+const NEW = "__new";
+
 export function SkillGrid({ items, value, onChange, loading }: {
   items: SkillInfo[]; value: string; onChange: (id: string) => void; loading?: boolean;
 }) {
@@ -34,7 +39,7 @@ export function SkillGrid({ items, value, onChange, loading }: {
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     return items.filter((s) => {
-      if (cat && s.group !== cat) return false;
+      if (cat === NEW ? !isNew(s) : cat && s.group !== cat) return false;
       if (!t) return true;
       return [s.name, s.group, s.made_for, s.about, ...(s.examples ?? [])].join(" ").toLowerCase().includes(t);
     });
@@ -72,6 +77,7 @@ export function SkillGrid({ items, value, onChange, loading }: {
 
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         <TagButton on={!cat} onClick={() => setCat("")}>All {items.length}</TagButton>
+        {items.some(isNew) && <TagButton on={cat === NEW} onClick={() => setCat(cat === NEW ? "" : NEW)}>New {items.filter(isNew).length}</TagButton>}
         {cats.map(([g, n]) => (
           <TagButton key={g} on={cat === g} onClick={() => setCat(cat === g ? "" : g)}>{g} {n}</TagButton>))}
       </div>
@@ -108,6 +114,7 @@ export function SkillGrid({ items, value, onChange, loading }: {
                   <p className="line-clamp-1 text-sm font-semibold">{s.name}</p>
                   <p className="line-clamp-2 mt-1 text-xs leading-snug text-muted-foreground">{s.made_for}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {isNew(s) && <Tag tone="good" title={`Added ${new Date(s.added as string).toLocaleDateString()}`}>New</Tag>}
                     <Tag tone={on ? "accent" : "muted"}>{s.group.replace("Film · ", "").replace("Kits · ", "")}</Tag>
                     {/* Only a tag that differs between skills earns its place. "Sound" was on all 71. */}
                     {s.slow && <Tag tone="warn" title={s.slow}>{s.slow_label ?? "slow · best quality"}</Tag>}

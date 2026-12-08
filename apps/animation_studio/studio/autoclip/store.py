@@ -238,17 +238,19 @@ def load(jid: str) -> dict:
     return json.loads((jdir(jid) / "job.json").read_text("utf-8"))
 
 
-def save(job: dict) -> None:
+def save(job: dict, touch: bool = True) -> None:
+    """touch=False for bookkeeping the person did not do (view counts, retention, title tests): the job keeps its "last changed" time."""
     with _LOCK:
-        job["updatedAt"] = now()
+        if touch or not job.get("updatedAt"):
+            job["updatedAt"] = now()
         _write(jdir(job["id"]) / "job.json", job)
 
 
-def update(jid: str, fn: Callable[[dict], None]) -> dict:
+def update(jid: str, fn: Callable[[dict], None], touch: bool = True) -> dict:
     with _LOCK:
         job = load(jid)
         fn(job)
-        save(job)
+        save(job, touch)
         return job
 
 
@@ -264,6 +266,6 @@ def listing() -> list[dict]:
     for d in sorted((ROOT / "jobs").glob("*/job.json"), reverse=True) if (ROOT / "jobs").is_dir() else []:
         j = _read(d, None)
         if j:
-            out.append({k: j.get(k) for k in ("id", "title", "status", "stage", "createdAt", "updatedAt", "source", "error")} |
+            out.append({k: j.get(k) for k in ("id", "title", "status", "stage", "createdAt", "updatedAt", "source", "error", "keep_until")} |
                        {"preset": (j.get("opts") or {}).get("preset") or "", "clips": len(j.get("clips") or []), "posted": sum(1 for c in j.get("clips") or [] if c.get("youtube_id"))})
     return out

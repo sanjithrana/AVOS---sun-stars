@@ -32,8 +32,10 @@ export interface Job {
   id: string; title: string; status: "working" | "done" | "error" | "stopped"; stage: string; error?: string | null; createdAt?: string; updatedAt?: string;
   source: { kind: string; url?: string; name?: string; minutes?: number; section?: [number, number] }; permission?: "own" | "cc" | "granted" | "unconfirmed" | "blocked"; opts: JobOpts; auto?: boolean; clips: Clip[]; busy: boolean;
   progress?: { pct: number | null; text: string } | null; research?: Research[];
+  cleanup?: { keep_days: number; due: boolean; due_at: string | null; days_left: number | null }; keep_until?: string;
   stages: { id: string; label: string }[]; steps: Record<string, { status: string; note?: string; started?: number; secs?: number | null }>; log: { t: string; kind: string; text: string }[];
 }
+export interface CleanupItem { id: string; title: string; createdAt?: string; clips: number; posted: number; mb: number }
 export interface JobRow { id: string; title: string; status: string; stage: string; createdAt?: string; updatedAt?: string; clips: number; posted: number; error?: string | null }
 export interface Channel { id: string; title: string; thumb?: string; subs?: string | number; connected?: string; needs_login?: boolean; revenue_scope?: boolean }
 export interface Autopilot { enabled: boolean; paused: boolean; review_first: boolean; per_day: number; min_gap_minutes: number; hours: [number, number]; privacy: string; channel: string; auto_make: boolean; make_per_video: number }
@@ -138,6 +140,10 @@ export const autoclip = {
   run: (id: string, fresh = false) => send<Job>("POST", `/jobs/${id}/run${fresh ? "?fresh=true" : ""}`),
   stop: (id: string) => send<{ ok: boolean }>("POST", `/jobs/${id}/stop`),
   remove: (id: string) => send<{ ok: boolean }>("DELETE", `/jobs/${id}`),
+  keep: (id: string, days = 30) => send<Job>("POST", `/jobs/${id}/keep`, { days }),
+  clipsZip: (id: string) => `/studio-api/autoclip/jobs/${encodeURIComponent(id)}/clips.zip`,
+  cleanup: () => call<{ keep_days: number; due: CleanupItem[] }>("/cleanup"),
+  setCleanupDays: (keep_days: number) => send<{ keep_days: number; due: CleanupItem[] }>("POST", "/cleanup", { keep_days }),
   edit: (id: string, n: number, b: Partial<Pick<Clip, "title" | "description" | "approved" | "privacy" | "schedule_at">>) => send<Job>("PATCH", `/jobs/${id}/clips/${n}`, b),
   post: (id: string, n: number) => send<{ youtube_id: string; url: string; job: Job }>("POST", `/jobs/${id}/clips/${n}/post`),
   saveSettings: (s: Partial<Settings>) => send<Overview>("PUT", "/settings", s),

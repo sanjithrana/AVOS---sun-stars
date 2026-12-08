@@ -17,14 +17,14 @@ needs_browser = pytest.mark.skipif(not (BROWSER["playwright"] and BROWSER["chrom
                                    reason="Playwright + Chromium + ffmpeg are not installed here")
 
 
-def test_29_skills_in_three_groups():
+def test_44_skills_in_three_groups():
     ks = {k: v for k, v in pipeline.SKILLS.items() if k.startswith(C.PREFIX)}
-    assert len(ks) == 29
+    assert len(ks) == 44                                          # 29 + 15 animation styles added 8 Dec 2026
     groups = {}
     for v in ks.values():
         groups.setdefault(v.INFO["group"], []).append(v.INFO["name"])
-    assert {g: len(n) for g, n in groups.items()} == {C.G_STORY: 4, C.G_ANIM: 10, C.G_3D: 15}
-    assert len({v.INFO["name"] for v in ks.values()}) == 29
+    assert {g: len(n) for g, n in groups.items()} == {C.G_STORY: 4, C.G_ANIM: 25, C.G_3D: 15}
+    assert len({v.INFO["name"] for v in ks.values()}) == 44
     assert all(v.INFO.get("engine") and v.INFO.get("slow") for v in ks.values())        # tagged slow + best quality in the grid
     # every skill that films many shots is tagged; only the two that are drawn in code in seconds are not
     assert {k for k, v in pipeline.SKILLS.items() if not v.INFO.get("slow")} == {"motion-graphics", "asmr-cutting"}
@@ -196,3 +196,28 @@ def test_the_library_labels_kit_runs_with_their_style_and_a_ready_message():
     item = next(x for x in d["items"] if x["id"] == pid)
     assert item["style"] == "Toon Ink" and item["stage"] == "Your video is ready" and item["thumb"].endswith("preview2.jpg")
     assert {"name": "Toon Ink", "count": 1} in d["by_style"]
+
+
+def test_new_styles_come_first_with_their_credit_and_script_formula(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from studio.skilllab import routes
+    app = FastAPI()
+    app.include_router(routes.router)
+    first = TestClient(app).get(routes.router.prefix).json()["skills"][:len(C.ANIM_NEW)]
+    assert {x["id"] for x in first} == {f"{C.PREFIX}anim-{k}" for k in C.ANIM_NEW}
+    assert all(x["added"] == C.ADDED and x["credit"] for x in first)
+    for k, g in C.SCRIPT_GUIDE.items():
+        assert (paths.ASSETS / "anim" / "references" / "styles" / f"{g}.script.md").is_file(), k
+        assert len((paths.ASSETS / "anim" / "references" / "styles" / f"{k}.md").read_text("utf-8")) <= 6000, k     # the writer reads 6000 characters
+    seen = {}
+    monkeypatch.setattr(writers, "ask", lambda s, who, system, prompt, log=None, **k: seen.update(system=system) or {"title": "Bridge", "script": "word " * 40})
+    author.write_script({}, paths.ASSETS / "anim", "the bridge that fell", 30, None, guide=(paths.ASSETS / "anim/references/styles/cartoon-world.script.md").read_text("utf-8"))
+    assert '"You see,"' in seen["system"] and "language of the topic" in seen["system"]
+
+
+def test_hindi_and_bangla_scripts_get_their_own_voice():
+    from studio.kits import voice as V
+    assert V.lang_of("एक छोटी सी गलती ने बदल दी किस्मत") == "hi" and V.voice_for("एक छोटी सी गलती", "female") == "hi-IN-SwaraNeural"
+    assert V.lang_of("সৎ রিকশাওয়ালার গল্প") == "bn" and V.voice_for("সৎ রিকশাওয়ালার গল্প", "male") == "bn-IN-BashkarNeural"
+    assert V.voice_for("Two empires nearly went to war over a pig", "male") == "en-US-GuyNeural"

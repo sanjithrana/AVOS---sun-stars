@@ -45,16 +45,17 @@ def slug_of(text: str) -> str:
 
 
 # ---------- the script ----------
-def write_script(s: dict, kit_dir: Path, subject: str, seconds: int, log: Log, topic_hint: str = "") -> dict:
+def write_script(s: dict, kit_dir: Path, subject: str, seconds: int, log: Log, topic_hint: str = "", guide: str | None = None) -> dict:
     words = len(subject.split())
     if words >= 45:                                    # the person brought their own script: keep their words
         title = subject.strip().split("\n")[0][:60].rstrip(".,:;")
         return {"title": title or "My short", "script": subject.strip(), "own": True}
-    guide = _read(kit_dir / "references" / "script.md", 2500) or _read(kit_dir / "SKILL.md", 2500)
+    guide = (guide or "")[:2500] or _read(kit_dir / "references" / "script.md", 2500) or _read(kit_dir / "SKILL.md", 2500)
     n = int(seconds * WORDS_PER_SECOND)
     system = writers.system("kit-script", (
         "You write the narration for a short vertical video, in the exact style of the guide below. Open with a hook that works as the first image, "
-        "build to a twist or payoff in the last line. Short sentences, one idea each, spoken English, no stage directions, no emoji, no hashtags.\n"
+        "build to a twist or payoff in the last line. Short sentences, one idea each, in the spoken language of the topic (English unless the topic is "
+        "written in another language, e.g. Hindi in Devanagari or Bangla in Bengali script), no stage directions, no emoji, no hashtags.\n"
         "Facts must be true. Do not invent quotes or statistics.\n\nGUIDE\n" + guide +
         '\n\nAnswer with ONE JSON object: {"title":"short title","script":"the narration, one sentence per line"}'))
     out = writers.ask(s, "kit-script", system, f"Topic: {subject}\n{topic_hint}\nLength: about {n} words ({seconds} seconds spoken).", log, max_tokens=1800)

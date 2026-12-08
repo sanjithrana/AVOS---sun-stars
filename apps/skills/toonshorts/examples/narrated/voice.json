@@ -1,0 +1,389 @@
+{
+ "engine": "none",
+ "model": null,
+ "voice": null,
+ "lang": "en",
+ "speed": 1.0,
+ "sample_rate": 24000,
+ "duration": 14.442,
+ "estimated_timings": true,
+ "lines": [
+  {
+   "i": 0,
+   "shot": "meet",
+   "text": "Meet Tomato. He wants to touch the sun.",
+   "start": 0.15,
+   "end": 3.227,
+   "words": [
+    {
+     "w": "Meet",
+     "start": 0.15,
+     "end": 0.522
+    },
+    {
+     "w": "Tomato.",
+     "start": 0.555,
+     "end": 1.076
+    },
+    {
+     "w": "He",
+     "start": 1.122,
+     "end": 1.345
+    },
+    {
+     "w": "wants",
+     "start": 1.365,
+     "end": 1.812
+    },
+    {
+     "w": "to",
+     "start": 1.85,
+     "end": 2.074
+    },
+    {
+     "w": "touch",
+     "start": 2.093,
+     "end": 2.54
+    },
+    {
+     "w": "the",
+     "start": 2.579,
+     "end": 2.877
+    },
+    {
+     "w": "sun.",
+     "start": 2.903,
+     "end": 3.201
+    }
+   ]
+  },
+  {
+   "i": 1,
+   "shot": "walk",
+   "text": "So he climbs the tallest hill.",
+   "start": 3.477,
+   "end": 5.785,
+   "words": [
+    {
+     "w": "So",
+     "start": 3.477,
+     "end": 3.689
+    },
+    {
+     "w": "he",
+     "start": 3.708,
+     "end": 3.92
+    },
+    {
+     "w": "climbs",
+     "start": 3.938,
+     "end": 4.434
+    },
+    {
+     "w": "the",
+     "start": 4.477,
+     "end": 4.76
+    },
+    {
+     "w": "tallest",
+     "start": 4.785,
+     "end": 5.351
+    },
+    {
+     "w": "hill.",
+     "start": 5.4,
+     "end": 5.754
+    }
+   ]
+  },
+  {
+   "i": 2,
+   "shot": "jump",
+   "text": "He jumps. Not even close.",
+   "start": 6.035,
+   "end": 7.958,
+   "words": [
+    {
+     "w": "He",
+     "start": 6.035,
+     "end": 6.256
+    },
+    {
+     "w": "jumps.",
+     "start": 6.275,
+     "end": 6.717
+    },
+    {
+     "w": "Not",
+     "start": 6.756,
+     "end": 7.051
+    },
+    {
+     "w": "even",
+     "start": 7.076,
+     "end": 7.445
+    },
+    {
+     "w": "close.",
+     "start": 7.477,
+     "end": 7.919
+    }
+   ]
+  },
+  {
+   "i": 3,
+   "shot": "flower",
+   "text": "Then a giant flower lifts him up.",
+   "start": 8.508,
+   "end": 11.2,
+   "words": [
+    {
+     "w": "Then",
+     "start": 8.508,
+     "end": 8.883
+    },
+    {
+     "w": "a",
+     "start": 8.916,
+     "end": 9.066
+    },
+    {
+     "w": "giant",
+     "start": 9.079,
+     "end": 9.529
+    },
+    {
+     "w": "flower",
+     "start": 9.568,
+     "end": 10.094
+    },
+    {
+     "w": "lifts",
+     "start": 10.139,
+     "end": 10.59
+    },
+    {
+     "w": "him",
+     "start": 10.629,
+     "end": 10.929
+    },
+    {
+     "w": "up.",
+     "start": 10.955,
+     "end": 11.18
+    }
+   ]
+  },
+  {
+   "i": 4,
+   "shot": "end",
+   "text": "Still no sun. But what a view.",
+   "start": 11.45,
+   "end": 14.142,
+   "words": [
+    {
+     "w": "Still",
+     "start": 11.45,
+     "end": 11.962
+    },
+    {
+     "w": "no",
+     "start": 12.007,
+     "end": 12.263
+    },
+    {
+     "w": "sun.",
+     "start": 12.286,
+     "end": 12.627
+    },
+    {
+     "w": "But",
+     "start": 12.657,
+     "end": 12.999
+    },
+    {
+     "w": "what",
+     "start": 13.028,
+     "end": 13.455
+    },
+    {
+     "w": "a",
+     "start": 13.492,
+     "end": 13.663
+    },
+    {
+     "w": "view.",
+     "start": 13.678,
+     "end": 14.105
+    }
+   ]
+  }
+ ],
+ "words": [
+  {
+   "w": "Meet",
+   "start": 0.15,
+   "end": 0.522
+  },
+  {
+   "w": "Tomato.",
+   "start": 0.555,
+   "end": 1.076
+  },
+  {
+   "w": "He",
+   "start": 1.122,
+   "end": 1.345
+  },
+  {
+   "w": "wants",
+   "start": 1.365,
+   "end": 1.812
+  },
+  {
+   "w": "to",
+   "start": 1.85,
+   "end": 2.074
+  },
+  {
+   "w": "touch",
+   "start": 2.093,
+   "end": 2.54
+  },
+  {
+   "w": "the",
+   "start": 2.579,
+   "end": 2.877
+  },
+  {
+   "w": "sun.",
+   "start": 2.903,
+   "end": 3.201
+  },
+  {
+   "w": "So",
+   "start": 3.477,
+   "end": 3.689
+  },
+  {
+   "w": "he",
+   "start": 3.708,
+   "end": 3.92
+  },
+  {
+   "w": "climbs",
+   "start": 3.938,
+   "end": 4.434
+  },
+  {
+   "w": "the",
+   "start": 4.477,
+   "end": 4.76
+  },
+  {
+   "w": "tallest",
+   "start": 4.785,
+   "end": 5.351
+  },
+  {
+   "w": "hill.",
+   "start": 5.4,
+   "end": 5.754
+  },
+  {
+   "w": "He",
+   "start": 6.035,
+   "end": 6.256
+  },
+  {
+   "w": "jumps.",
+   "start": 6.275,
+   "end": 6.717
+  },
+  {
+   "w": "Not",
+   "start": 6.756,
+   "end": 7.051
+  },
+  {
+   "w": "even",
+   "start": 7.076,
+   "end": 7.445
+  },
+  {
+   "w": "close.",
+   "start": 7.477,
+   "end": 7.919
+  },
+  {
+   "w": "Then",
+   "start": 8.508,
+   "end": 8.883
+  },
+  {
+   "w": "a",
+   "start": 8.916,
+   "end": 9.066
+  },
+  {
+   "w": "giant",
+   "start": 9.079,
+   "end": 9.529
+  },
+  {
+   "w": "flower",
+   "start": 9.568,
+   "end": 10.094
+  },
+  {
+   "w": "lifts",
+   "start": 10.139,
+   "end": 10.59
+  },
+  {
+   "w": "him",
+   "start": 10.629,
+   "end": 10.929
+  },
+  {
+   "w": "up.",
+   "start": 10.955,
+   "end": 11.18
+  },
+  {
+   "w": "Still",
+   "start": 11.45,
+   "end": 11.962
+  },
+  {
+   "w": "no",
+   "start": 12.007,
+   "end": 12.263
+  },
+  {
+   "w": "sun.",
+   "start": 12.286,
+   "end": 12.627
+  },
+  {
+   "w": "But",
+   "start": 12.657,
+   "end": 12.999
+  },
+  {
+   "w": "what",
+   "start": 13.028,
+   "end": 13.455
+  },
+  {
+   "w": "a",
+   "start": 13.492,
+   "end": 13.663
+  },
+  {
+   "w": "view.",
+   "start": 13.678,
+   "end": 14.105
+  }
+ ]
+}

@@ -143,7 +143,7 @@ def tick(now: datetime | None = None, viewer: Callable[[str, str], int | None] |
                     res["notes"] = _apply(ch, vid, d, e["title_a"] if e.get("title_b") else None, e.get("cover_a") if e.get("cover_b") else None, setter)
                 res["kept"] = "B" if res["winner"] == "B" else "A"
                 ne.update(phase="done", result=res)
-            store.update(j["id"], lambda x, nn=n, v=ne: [y.update(exp=v) for y in x["clips"] if y["n"] == nn])
+            store.update(j["id"], lambda x, nn=n, v=ne: [y.update(exp=v) for y in x["clips"] if y["n"] == nn], touch=False)
             moved += 1
     return moved
 

@@ -104,7 +104,9 @@ def kits_engine_install() -> Any:
 
 @router.get("")
 def listing() -> dict:
-    return {"skills": [m.INFO for m in pipeline.SKILLS.values()], "runs": store.listing()}
+    infos = [m.INFO for m in pipeline.SKILLS.values()]
+    infos.sort(key=lambda i: i.get("added") or "", reverse=True)     # newest skills first (stable: the rest keep their order)
+    return {"skills": infos, "runs": store.listing()}
 
 
 @router.post("")
