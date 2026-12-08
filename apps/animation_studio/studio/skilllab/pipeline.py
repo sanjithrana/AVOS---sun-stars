@@ -3,7 +3,7 @@ keeps finished steps on Continue, and can make one step (and what follows) again
 
 Mechanical Toy: design lock → three prompts → compact picture → transformed picture (from the compact one) → transformation clip.
 Company Story: see company_story.py.  ASMR Cooking: see asmr_cooking.py.  Motion Graphics: see motion_graphics.py.
-ASMR Cutting: see asmr_cutting.py.
+ASMR Cutting: see asmr_cutting.py.  Documentary / Documentary (Host): see documentary.py / documentary_host.py.
 Film Style: see film_style.py -- 66 looks, one shared implementation, one Skills-tab entry each."""
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import threading
 from typing import Any
 
 from ..series import media
-from . import (asmr_cooking as AC, asmr_cutting as XC, base, company_story as CS, film_style as FS, ghibli_recipe as GR,
-               mechanical_toy as MT, motion_graphics as MG)
+from . import (asmr_cooking as AC, asmr_cutting as XC, base, company_story as CS, documentary as DC, documentary_host as DH,
+               film_style as FS, ghibli_recipe as GR, mechanical_toy as MT, motion_graphics as MG)
 from . import store
 from .base import SIZES, Stopped, sdict
 
@@ -99,7 +99,7 @@ def _mt_reset(p: dict, step: str, n: int | None = None) -> None:
     p["version"] = int(p.get("version", 1)) + 1
 
 
-SKILLS = {MT.ID: MT, CS.ID: CS, AC.ID: AC, MG.ID: MG, XC.ID: XC, GR.ID: GR}
+SKILLS = {MT.ID: MT, CS.ID: CS, AC.ID: AC, MG.ID: MG, XC.ID: XC, GR.ID: GR, DC.ID: DC, DH.ID: DH}
 SKILLS.update(FS.skills())          # 66 film styles, one entry each, all sharing film_style's stages
 SPEC: dict[str, dict[str, Any]] = {
     MT.ID: {"stages": MT_STAGES, "labels": MT_LABELS, "run": MT_RUN, "last": lambda p: "design" if p.get("media") == "prompts" else "video", "reset": _mt_reset},
@@ -108,6 +108,8 @@ SPEC: dict[str, dict[str, Any]] = {
     MG.ID: {"stages": MG.STAGES, "labels": MG.LABELS, "run": MG.RUN, "last": MG.last_stage, "reset": MG.reset},
     XC.ID: {"stages": XC.STAGES, "labels": XC.LABELS, "run": XC.RUN, "last": XC.last_stage, "reset": XC.reset},
     GR.ID: {"stages": GR.STAGES, "labels": GR.LABELS, "run": GR.RUN, "last": GR.last_stage, "reset": GR.reset},
+    DC.ID: {"stages": DC.STAGES, "labels": DC.LABELS, "run": DC.RUN, "last": DC.last_stage, "reset": DC.reset},
+    DH.ID: {"stages": DH.STAGES, "labels": DH.LABELS, "run": DH.RUN, "last": DH.last_stage, "reset": DH.reset},
 }
 SPEC.update({sid: {"stages": FS.STAGES, "labels": FS.LABELS, "run": FS.RUN, "last": FS.last_stage,
                    "reset": FS.reset} for sid in FS.skills()})
@@ -118,6 +120,8 @@ SPEC.update({sid: {"stages": KS.STAGES, "labels": KS.LABELS, "run": KS.RUN, "las
 SLOW = {
     "mechanical-toy": "Three AI pictures and an AI video clip: usually 5-15 minutes",
     "company-story": "Research, a script, a cast, many scenes, narration and a joined film: 15-60 minutes depending on length",
+    "documentary": "Research, a script, scene footage and cards, narration and a joined film: 10-45 minutes depending on length",
+    "documentary-host": "Research, a script, a cast, many scenes, narration and a joined film: 15-60 minutes depending on length",
     "asmr-cooking": "A picture and a moving clip for every step of the recipe, then joined with sound: 10-40 minutes",
     "ghibli-recipe-prompt": "The prompt is quick; the cooking scene (key frame plus clip) takes 5-15 minutes",
 }
