@@ -1,12 +1,17 @@
-"""Motion Graphics: four code-drawn animations - a line graph, minimal line art, a map route and an exploded breakdown.
+"""Motion Graphics: six code-drawn animations - a line graph, minimal line art, a map route, an exploded breakdown,
+a stat reveal and a quote card.
 
-Ported from the animation skills at github.com/artemnovitckii/claude-animation-skills (MIT, Artem Novitckii), which render
-with three.js, GSAP and a headless browser. Here they are drawn with Pillow and written out with ffmpeg, so they need
-nothing the studio container does not already have - no Node, no npx, no Chromium - and they use no picture or video
-model at all. A run costs nothing and takes about ten seconds.
+graph, lineart, route and breakdown are ported from the animation skills at github.com/artemnovitckii/claude-animation-skills
+(MIT, Artem Novitckii), which render with three.js, GSAP and a headless browser. stat and quote are two more in the
+same spirit, added after a look at what short-form tools such as LumReels (MIT) build with their renderer HyperFrames
+(Apache-2.0, by HeyGen): a number that counts up and lands, and a quote that rises into place, are two of the most-used
+template categories there. Both are original Pillow code here, not ported from either project's source - this module
+never took on Node, npx or a headless Chromium to get them; they are drawn exactly like the first four, so they need
+nothing the studio container does not already have. A run costs nothing and takes about ten seconds.
 
 The AI's only job is to turn what the person typed into a small spec: the numbers for a graph, the two ends of a route,
-the parts of a device. The look and the timing are fixed in code, so two runs of the same spec give the same video.
+the parts of a device, the number and label for a stat, the words of a quote. The look and the timing are fixed in
+code, so two runs of the same spec give the same video.
 """
 from __future__ import annotations
 
@@ -27,10 +32,12 @@ KINDS = {
     "lineart": "Line art - black and white, a dot hops up rising steps",
     "route": "Map route - a white 3D city, a route that draws itself, a pin drop",
     "breakdown": "Breakdown - a device comes apart layer by layer, every part labelled",
+    "stat": "Stat - one big number counts up from zero and lands, with a label and a caption",
+    "quote": "Quote - a quote rises into place line by line, then the attribution",
 }
 INFO = {
     "id": ID, "name": "Motion Graphics", "group": "Reels", "kind": "graphics",
-    "made_for": "A stat, a thought, a journey or a device: four clean animations drawn in code, free and in about ten seconds",
+    "made_for": "A stat, a thought, a journey or a device: six clean animations drawn in code, free and in about ten seconds",
     "about": "No picture model and no video model: every frame is drawn in code, so a run costs nothing, needs no key and gives the "
              "same result every time. The AI only writes the small spec - the numbers, the two ends of the route, the list of parts - "
              "and the look and the timing are fixed. 1080x1920 for reels, or 16:9.",
@@ -40,21 +47,25 @@ INFO = {
     "examples": ["0 to 100K followers in 9 months: 1.2K, 2.1K, 3.4K, 9K, 24K, 51K, 100K",
                  "every step feels small until you look back",
                  "home to the gym, 2.8 km, 9 minutes",
-                 "my phone, every part labelled"],
-    "credit": "The four animations are ports of the MIT-licensed animation skills by Artem Novitckii.",
+                 "my phone, every part labelled",
+                 "we hit 2.3M downloads this year",
+                 '"the obstacle is the way" - Marcus Aurelius'],
+    "credit": "graph, lineart, route and breakdown are ports of the MIT-licensed animation skills by Artem Novitckii. "
+              "stat and quote are original code, added after looking at the popular template categories in LumReels (MIT).",
     "make": [["media", "Spec and animation"], ["prompts", "The spec only"]],
     "cta": ["Write the spec", "Make the animation"],
     "note": "No picture model and no video model: every frame is drawn in code, so a run costs nothing, needs no key "
             "and gives the same result every time. The AI writes only the small spec - your numbers, the two ends of "
-            "the route, the list of parts - and never invents a number you did not write. These four animations are "
-            "built to land in five to twelve seconds; there is no thirty-second version that would not just be slower.",
+            "the route, the list of parts, the stat or the quote - and never invents a number or a line you did not "
+            "write. These six animations are built to land in five to twelve seconds; there is no thirty-second "
+            "version that would not just be slower.",
     "motions": [[k, v] for k, v in KINDS.items()],
     "motions_label": "What to draw",
 }
 INFO["lengths"] = [{"seconds": n, "scenes": 1, "each": n} for n in INFO["seconds"]]
 
 SPEC = """You turn one line from a person into a small JSON spec for a code-drawn animation. You never write prose, only the JSON.
-You are told which of four animations it is. Use ONLY the facts the person gave; never invent a number they did not state.
+You are told which of six animations it is. Use ONLY the facts the person gave; never invent a number they did not state.
 
 graph - a line that draws itself while a number counts up:
 {"kind":"graph","label":"<4-6 words, lower case, what the line is>","values":[<6 to 10 numbers, plain integers, rising or falling as the person said>],"labels":["<short tick, e.g. Jan>", ...],"prefix":"<$ or empty>","suffix":"<% or empty>","decimals":0,"dark":false}
@@ -70,6 +81,14 @@ route - a white city with a route drawing itself:
 breakdown - a device comes apart layer by layer:
 {"kind":"breakdown","title":"<4-6 words, what is being taken apart>","parts":[{"name":"<1-2 words per layer>"}, ...]}
 - Between 3 and 6 parts, in the order they would come off, outside first.
+
+stat - one big number counts up and lands:
+{"kind":"stat","value":<the number, plain, no commas or units>,"label":"<3-6 words above the number, what it is>","caption":"<an optional short line below, or empty>","prefix":"<$ or empty>","suffix":"<% or empty>","decimals":0,"dark":true}
+- Use the exact number the person gave. "label" names what the number counts; "caption" is only for a short bit of context they also gave, never invented.
+
+quote - a quote rises into place, then the attribution:
+{"kind":"quote","quote":"<the words, no quotation marks>","attribution":"<who said it, or empty if they did not say>","dark":true}
+- Use the person's words exactly, just trimmed of surrounding quote marks. Never invent an attribution they did not give.
 
 Answer with ONE JSON object and nothing else."""
 
@@ -92,14 +111,18 @@ def numbers_in(s: str) -> list[float]:
 
 
 def guess_kind(subject: str) -> str:
-    """Which of the four a line is asking for, when the person has not picked."""
+    """Which of the six a line is asking for, when the person has not picked."""
     t = (subject or "").lower()
+    if '"' in subject or re.search(r"\bquote\b|\bonce said\b| - [A-Z][a-z]+ [A-Z][a-z]+$", subject) or re.search(r"\bsaid\b", t):
+        return "quote"
     if re.search(r"\bto\b.*\b(km|miles?|min|minutes?)\b|route|commute|journey|drive|walk from", t):
         return "route"
     if re.search(r"part|teardown|exploded|inside|components?|labelled|labeled|breakdown", t):
         return "breakdown"
     if len(numbers_in(t)) >= 3 or re.search(r"\bgrowth|followers|revenue|subscribers|\bchart\b|\bgraph\b|0 to ", t):
         return "graph"
+    if len(numbers_in(t)) == 1 and re.search(r"\d", t):
+        return "stat"
     return "lineart"
 
 
@@ -126,6 +149,14 @@ def fallback(kind: str, subject: str) -> dict:
                 "minutes": int(float(mins.group(1))) if mins else int(next((n for n in rest if 0 < n <= 240), 0))}
     if kind == "breakdown":
         return {"kind": "breakdown", "title": head[:40], "parts": [{"name": n} for n in ("Glass", "Screen", "Frame", "Board", "Back")]}
+    if kind == "stat":
+        value = next(iter(nums), 0.0)
+        return {"kind": "stat", "value": value, "label": re.sub(r"[\d,.]+[kKmM]?", "", head).strip(" :,-").lower()[:40] or "the number",
+                "caption": "", "prefix": "", "suffix": "", "decimals": 0, "dark": True}
+    if kind == "quote":
+        m = re.match(r'^[\s"“]*(.*?)["”]?\s*(?:[-–—]\s*(.+))?$', subject.strip())
+        line, who = (m.group(1) or head), (m.group(2) or "")
+        return {"kind": "quote", "quote": line.strip()[:160], "attribution": who.strip()[:48], "dark": True}
     return {"kind": "lineart", "line": head.lower(), "second": "", "steps": 5}
 
 
@@ -157,12 +188,29 @@ def norm(d: Any, kind: str, subject: str) -> dict:
             out["minutes"] = max(0, min(600, int(float(d.get("minutes") or 0))))
         except (TypeError, ValueError):
             pass
-    else:
+    elif kind == "breakdown":
         parts = [{"name": str(p.get("name") if isinstance(p, dict) else p)[:18].strip()} for p in (d.get("parts") or [])]
         parts = [p for p in parts if p["name"]][:6]
         if len(parts) >= 2:
             out["parts"] = parts
         out["title"] = str(d.get("title") or out["title"])[:46]
+    elif kind == "stat":
+        try:
+            if d.get("value") is not None:
+                out["value"] = float(d["value"])
+        except (TypeError, ValueError):
+            pass
+        for k in ("label", "caption", "prefix", "suffix"):
+            if d.get(k):
+                out[k] = str(d[k])[:60]
+        out["decimals"] = max(0, min(2, int(d.get("decimals") or 0)))
+        out["dark"] = bool(d.get("dark", True))
+    else:  # quote
+        if d.get("quote"):
+            out["quote"] = str(d["quote"]).strip().strip('"')[:160]
+        if d.get("attribution"):
+            out["attribution"] = str(d["attribution"]).strip()[:48]
+        out["dark"] = bool(d.get("dark", True))
     out["kind"] = kind
     return out
 
@@ -211,7 +259,7 @@ def do_spec(pid: str) -> None:
     base.step(pid, "spec", status="working")
     kind = _kind(p)
     spec = spec_for(base.sdict(p), kind, p["subject"], base.logger(pid))
-    base.put(pid, spec=spec, motion=kind, title=str(spec.get("label") or spec.get("title") or spec.get("line") or p["subject"])[:70],
+    base.put(pid, spec=spec, motion=kind, title=str(spec.get("label") or spec.get("title") or spec.get("line") or spec.get("quote") or p["subject"])[:70],
              prompts={"spec": json.dumps(spec, indent=1)})
     base.step(pid, "spec", status="done", note=f"{KINDS[kind].split(' - ')[0]}: {len(json.dumps(spec))} characters of spec")
 

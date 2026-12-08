@@ -83,11 +83,14 @@ def test_part_plan_and_languages():
     assert writers.part_plan(11, [1, 3]) == [1, 3, 3, 4]          # a short sliver joins the last part
     assert writers.part_plan(1.5, [1, 3]) == [1, 0.5]
     assert writers.part_plan(0.5, [0.25]) == [0.25, 0.25]
-    assert languages.line_models("hi") == ["chatterbox", "indicf5", "indic-parler-tts"]
-    assert languages.line_models("ta") == ["indicf5", "indic-parler-tts"]          # Chatterbox has no Tamil
-    assert languages.line_models("es") == ["chatterbox"] and languages.design_models("es") == []
+    assert languages.line_models("hi") == ["chatterbox", "indicf5", "indic-parler-tts", "kokoro"]
+    assert languages.line_models("ta") == ["indicf5", "indic-parler-tts"]          # Chatterbox and Kokoro have no Tamil
+    assert languages.line_models("es") == ["chatterbox", "kokoro"] and languages.design_models("es") == ["kokoro"]
     assert languages.get("hinglish").tts == "hi"
     assert writers.line_seconds("नमस्ते, आज बहुत गर्मी है!") > 1.4
+    # Kokoro (Apache-2.0, no cloning, no GPU needed) sits just above Edge in both chains, where it speaks the language
+    assert languages.line_models("en")[-1] == "kokoro" and languages.design_models("en") == ["indic-parler-tts", "kokoro"]
+    assert "kokoro" not in languages.line_models("ko")        # Kokoro doesn't ship a Korean voice (Chatterbox does)
 
 
 def test_screenplay_without_ai_and_split():

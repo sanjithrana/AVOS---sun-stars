@@ -56,10 +56,13 @@ CINEMA = ("Make every shot COMPLETE: fill all 14 fields so the picture and video
           "nothing moves is allowed only as the held final image. ")
 
 STORY = ("If the idea is a story, a cartoon or a comedy, build it like a short film: ONE strong visual hook in the first three seconds that makes the "
-         "viewer ask a question; every action follows from the one before (set up what a later beat needs, e.g. he must leave the throne before the "
+         "viewer ask a question - the first shot should feel like it dropped into something already moving, never a scene that announces itself; "
+         "every action follows from the one before (set up what a later beat needs, e.g. he must leave the throne before the "
          "monkey can take it); each beat says what happens, how each character reacts and how it leads to the next; escalation where each scene raises "
-         "the stakes or the chaos; one misunderstanding or false hope, then a reveal or twist that changes what the viewer thought; a payoff in the last "
-         "shot held on a clear final image. Physical comedy must read at a glance: exaggerated, readable poses, the setup shown before the joke lands. "
+         "the stakes or the chaos, in a staircase of small peaks rather than one climax buried in the middle, with every shot but the last ending on an "
+         "unresolved question or stake so the viewer wants the next one before it starts; one misunderstanding or false hope, then a reveal or twist that "
+         "changes what the viewer thought; a payoff in the last shot held on a clear final image. Physical comedy must read at a glance: exaggerated, "
+         "readable poses, the setup shown before the joke lands. "
          "In a story there is NO narrator unless the brief asks for one: set \"narration_mode\" to \"dialogue\" (or \"none\"), put only lines an on-screen "
          "character says in \"narration\" with \"speaker\" set, at most two or three short lines in the whole film, and leave \"narration\" empty in the "
          "other shots. Write each shot's sounds in \"audio\" (whooshes, squeaks, footsteps, ambience). ")

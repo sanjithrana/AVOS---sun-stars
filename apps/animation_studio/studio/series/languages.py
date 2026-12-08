@@ -1,10 +1,13 @@
 """Languages a Series can speak, and which voice engines handle each one.
 
-    voice design (a new voice per character, from a description):  Indic Parler-TTS (21 languages) → Edge voice
-    every line (cloned from the approved sample):                   Chatterbox (23) → IndicF5 (11 Indian) → Edge voice
+    voice design (a new voice per character, from a description):  Indic Parler-TTS (21) → Kokoro (8) → Edge voice
+    every line (cloned from the approved sample):      Chatterbox (23) → IndicF5 (11 Indian) → Kokoro (8, no cloning) → Edge voice
 
 Edge voices (Microsoft, free, need internet) are the no-GPU fallback; each character gets its own Edge voice with a
-pitch / speed offset so two characters never sound the same.
+pitch / speed offset so two characters never sound the same. Kokoro-82M sits just above Edge in both chains: it
+doesn't clone a voice, but it needs no GPU, no account and no internet either, so it's a strictly better fallback
+than Edge wherever it speaks the language - added after a licence check on a different voice-cloning tool (mimvox)
+found it was PolyForm Noncommercial (blocks a commercial product); Kokoro is Apache-2.0, no such limit.
 """
 from __future__ import annotations
 
@@ -61,6 +64,7 @@ CHATTERBOX = {"ar", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "it", 
 INDICF5 = {"as", "bn", "gu", "hi", "kn", "ml", "mr", "or", "pa", "ta", "te"}
 PARLER = {"as", "bn", "brx", "doi", "en", "gu", "hi", "kn", "kok", "mai", "ml", "mni", "mr", "ne", "or", "sa", "sat", "sd",
           "ta", "te", "ur"}
+KOKORO = {"en", "hi", "es", "fr", "it", "ja", "pt", "zh"}
 
 
 def get(code: str) -> Lang:
@@ -74,7 +78,8 @@ def get(code: str) -> Lang:
 
 
 def line_models(code: str) -> list[str]:
-    """Open models that can speak a line in this language, best first (both clone the approved sample)."""
+    """Open models that can speak a line in this language, best first. Chatterbox and IndicF5 clone the approved
+    sample; Parler-TTS and Kokoro only speak from the voice description, so they're last resort, in quality order."""
     t = get(code).tts
     out = []
     if t in CHATTERBOX:
@@ -82,13 +87,16 @@ def line_models(code: str) -> list[str]:
     if t in INDICF5:
         out.append("indicf5")
     if t in PARLER:
-        out.append("indic-parler-tts")      # speaks from the voice description (no cloning): last resort
+        out.append("indic-parler-tts")
+    if t in KOKORO:
+        out.append("kokoro")                # no GPU, no account, no internet: strictly better than Edge where it speaks
     return out
 
 
 def design_models(code: str) -> list[str]:
-    """Open models that can design a new voice from a description in this language."""
-    return ["indic-parler-tts"] if get(code).tts in PARLER else []
+    """Open models that can design a new voice from a description in this language, best first."""
+    t = get(code).tts
+    return [*(["indic-parler-tts"] if t in PARLER else []), *(["kokoro"] if t in KOKORO else [])]
 
 
 def public() -> list[dict]:

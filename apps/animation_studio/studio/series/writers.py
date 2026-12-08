@@ -21,6 +21,7 @@ from typing import Any, Callable
 from .. import jobs as J
 from ..creative import dna as DNA, scene as SG, skills as SK
 from ..llm import Crew, CrewError
+from ..narration import HOOK_GUIDE
 from . import languages, store
 
 EMOTIONS = ("neutral", "happy", "excited", "angry", "sad", "scared", "surprised", "sarcastic", "worried", "shout", "whisper", "laugh")
@@ -248,7 +249,9 @@ def design_dna(s: dict, log: Callable[[dict], None] | None = None, images: list 
 OUTLINE_SYS = """You are the head writer of an animated series. Outline ONE episode split into the given parts (the
 first part is short: it sets up the situation fast and makes the viewer stay). Each part needs a clear mini-goal,
 escalation, and ends on a hook or a laugh that leads into the next part; the last part pays everything off. Use
-only the approved characters. Keep continuity with the story so far."""
+only the approved characters. Keep continuity with the story so far.
+
+""" + HOOK_GUIDE
 
 
 def part_plan(minutes: float, plan: list[float] | None = None) -> list[float]:
@@ -303,7 +306,9 @@ PART_SYS = """You are the scriptwriter of an animated series. Write ONE part of 
 A beat is either a LINE (one character speaks: short, natural, funny or emotional, how real people talk) or an
 ACTION (something visible happens, 2-6 seconds, with the sounds it makes). Show, don't narrate: no narrator.
 Every line belongs to one of the approved characters; extras may appear in actions but never speak. Use the
-locations given (or name a new one). Average line: 2-4 seconds. Fill the target length."""
+locations given (or name a new one). Average line: 2-4 seconds. Fill the target length.
+
+""" + HOOK_GUIDE
 
 BEAT_SCHEMA = ('{"scenes": [{"location": "location id", "time": "morning|afternoon|evening|night", "characters": ["ids"], '
                '"beats": [{"type": "line", "character": "id", "text": "dialogue", "emotion": "' + "|".join(EMOTIONS) +

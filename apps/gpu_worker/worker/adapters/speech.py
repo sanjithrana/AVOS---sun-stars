@@ -8,6 +8,11 @@
     indic-parler-tts   AI4Bharat Indic Parler-TTS (Apache-2.0, gated): designs a NEW voice from a description
                        ("a warm middle-aged woman, slightly fast, expressive"), 21 languages incl. English. AVOS uses it
                        to make each character's voice sample, which you approve; the lines are then cloned from it.
+    kokoro             Kokoro-82M (Apache-2.0, hexgrad): no cloning, but very natural fixed voices, 82M params, and
+                       the only one of the four that runs comfortably on CPU - no GPU, no account, no gated weights.
+                       Covers English, Hindi, Spanish, French, Italian, Japanese, Portuguese (Brazil) and Mandarin.
+                       Added after a licence check on a different voice-cloning tool (mimvox) turned up PolyForm
+                       Noncommercial terms that block a commercial product; Kokoro's Apache-2.0 has no such limit.
 
 Job: task "speech", want "audio", prompt = the text to say, options = {language, ref_text, description,
 exaggeration (0.25–2, emotion), cfg_weight}. Returns a WAV. Install on the GPU machine:
@@ -36,7 +41,27 @@ MODELS: dict[str, dict[str, Any]] = {
     "chatterbox": {"package": "chatterbox", "repo": "ResembleAI/chatterbox"},
     "indicf5": {"package": "transformers", "repo": "ai4bharat/IndicF5", "extra": "f5_tts"},
     "indic-parler-tts": {"package": "parler_tts", "repo": "ai4bharat/indic-parler-tts"},
+    "kokoro": {"package": "kokoro", "repo": "hexgrad/Kokoro-82M"},
 }
+
+# Kokoro's one-letter lang_code -> (female voice, male voice). Only the languages it actually ships voices for.
+# `lang` here is always the bare 2-letter code (en, hi, ...): the worker splits off any region before this is reached.
+KOKORO_VOICES: dict[str, tuple[str, str]] = {
+    "en": ("af_heart", "am_adam"), "hi": ("hf_alpha", "hm_omega"), "es": ("ef_dora", "em_alex"),
+    "fr": ("ff_siwis", "ff_siwis"), "it": ("if_sara", "im_nicola"), "ja": ("jf_alpha", "jm_kumo"),
+    "pt": ("pf_dora", "pm_alex"), "zh": ("zf_xiaobei", "zm_yunxi"),
+}
+KOKORO_LANG_CODE = {"en": "a", "hi": "h", "es": "e", "fr": "f", "it": "i", "ja": "j", "pt": "p", "zh": "z"}
+
+
+def _kokoro_voice(lang: str, description: str) -> tuple[str, str]:
+    """Kokoro has no cloning, so a voice preset stands in for the description: picked by gender if the description
+    names one, otherwise the female preset (matches Indic Parler-TTS's own default when nothing is said)."""
+    female, male = KOKORO_VOICES.get(lang, KOKORO_VOICES["en"])
+    d = (description or "").lower()
+    voice = male if any(w in d for w in ("male", " man", "boy", " he ", "his voice")) and \
+        not any(w in d for w in ("female", "woman", "girl", "she ", "her voice")) else female
+    return KOKORO_LANG_CODE.get(lang, "a"), voice
 
 
 def _has(pkg: str) -> bool:
@@ -117,6 +142,11 @@ class SpeechAdapter(Adapter):
             m = ParlerTTSForConditionalGeneration.from_pretrained(repo).to(dev)
             return {"model": m, "tok": AutoTokenizer.from_pretrained(repo),
                     "desc_tok": AutoTokenizer.from_pretrained(m.config.text_encoder._name_or_path)}
+        if model == "kokoro":
+            from kokoro import KPipeline
+
+            # one KPipeline per language heard so far, built lazily in _run_sync (the language isn't known until then)
+            return {"KPipeline": KPipeline, "pipelines": {}}
         raise RuntimeError(f"Unknown speech model {model}.")
 
     async def load(self, job: JobSpec, progress: Progress) -> None:
@@ -162,6 +192,19 @@ class SpeechAdapter(Adapter):
                 if not ref or not o.get("ref_text"):
                     raise RuntimeError("IndicF5 clones a voice: it needs the voice sample and its transcript (ref_text).")
                 return wav_bytes(m(text, ref_audio_path=str(ref), ref_text=str(o["ref_text"])), 24000)
+            if job.model == "kokoro":
+                if lang not in KOKORO_LANG_CODE:
+                    raise RuntimeError(f"Kokoro doesn't speak '{lang}' (it has {', '.join(sorted(KOKORO_LANG_CODE))}).")
+                code, voice = _kokoro_voice(lang, str(o.get("description") or ""))
+                pipe = m["pipelines"].get(code)
+                if pipe is None:
+                    pipe = m["pipelines"][code] = m["KPipeline"](lang_code=code)
+                import numpy as np
+
+                chunks = [np.asarray(getattr(r, "audio", r[-1] if isinstance(r, tuple) else r)) for r in pipe(text, voice=voice)]
+                if not chunks:
+                    raise RuntimeError("Kokoro returned no audio for this line.")
+                return wav_bytes(np.concatenate(chunks), 24000)
             # indic-parler-tts: a voice from a description
             import torch
 
@@ -180,4 +223,4 @@ class SpeechAdapter(Adapter):
         return await asyncio.to_thread(self._run_sync, job), "wav"
 
     def describe(self) -> dict[str, Any]:
-        return {**super().describe(), "languages": {"chatterbox": sorted(CHATTERBOX_LANGS)}}
+        return {**super().describe(), "languages": {"chatterbox": sorted(CHATTERBOX_LANGS), "kokoro": sorted(KOKORO_LANG_CODE)}}

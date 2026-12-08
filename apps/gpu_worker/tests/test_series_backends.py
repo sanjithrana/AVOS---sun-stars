@@ -125,6 +125,52 @@ def test_speech_backend_clones_the_approved_voice(monkeypatch):
         run(a, bad)
 
 
+def test_kokoro_runs_with_no_gpu_and_no_cloned_sample(monkeypatch):
+    """Kokoro has no voice cloning (no inputs["audio"]): it speaks from a fixed preset, picked by gender if the
+    character's voice description names one. It's the only speech model here that needs no GPU at all."""
+    pytest.importorskip("numpy")
+    pytest.importorskip("soundfile")
+    calls = []
+
+    class FakePipeline:
+        def __init__(self, lang_code):
+            calls.append(("load", lang_code))
+
+        def __call__(self, text, voice):
+            calls.append(("gen", text, voice))
+            import numpy as np
+            yield types.SimpleNamespace(audio=np.zeros(12000, dtype="float32"))
+            yield types.SimpleNamespace(audio=np.zeros(12000, dtype="float32"))
+
+    kokoro = types.ModuleType("kokoro")
+    kokoro.KPipeline = FakePipeline
+    monkeypatch.setitem(sys.modules, "kokoro", kokoro)
+    torch = types.ModuleType("torch")
+    torch.cuda = types.SimpleNamespace(is_available=lambda: False)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+
+    a = SpeechAdapter()
+    monkeypatch.setattr("worker.adapters.speech._has", lambda pkg: pkg in ("torch", "kokoro"))
+    assert a.models() == ["kokoro"] and asyncio.run(a.ready()) == (True, None)
+    spec = JobSpec(model="kokoro", adapter="speech", task="speech", want="audio",
+                   prompt="Do you know this king was once the poorest man in the village?",
+                   options={"language": "en", "description": "a warm, older woman"})
+    data, ext = run(a, spec)
+    assert ext == "wav" and data[:4] == b"RIFF"
+    assert calls == [("load", "a"), ("gen", spec.prompt, "af_heart")]           # female preset: "woman" in the description
+    with wave.open(io.BytesIO(data)) as w:
+        assert w.getframerate() == 24000 and w.getnframes() == 24000           # both chunks stitched together
+
+    spec2 = JobSpec(model="kokoro", adapter="speech", task="speech", want="audio", prompt="A ruler's rise.",
+                    options={"language": "en", "description": "a deep, calm man"})
+    run(a, spec2)
+    assert calls[-1] == ("gen", "A ruler's rise.", "am_adam")                   # male preset this time
+
+    bad = JobSpec(model="kokoro", adapter="speech", task="speech", want="audio", prompt="வணக்கம்", options={"language": "ta"})
+    with pytest.raises(RuntimeError, match="doesn't speak 'ta'"):
+        run(a, bad)
+
+
 def test_foley_runs_headless_and_returns_the_sound(monkeypatch, tmp_path):
     repo, weights = tmp_path / "foley", tmp_path / "models" / "hunyuanvideo_foley"
     repo.mkdir()

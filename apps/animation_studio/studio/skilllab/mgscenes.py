@@ -1,7 +1,14 @@
-"""The four motion-graphics scenes. Each returns (seconds, draw) for mgfx.frames_of.
+"""The motion-graphics scenes. Each returns (seconds, draw) for mgfx.frames_of.
 
-Ported from the three.js/GSAP originals in github.com/artemnovitckii/claude-animation-skills (MIT, Artem Novitckii):
-same shots and timing, drawn with Pillow instead. The 3D ones become isometric, which reads better at reels size anyway.
+graph, lineart, route and breakdown are ported from the three.js/GSAP originals in
+github.com/artemnovitckii/claude-animation-skills (MIT, Artem Novitckii): same shots and timing, drawn with Pillow
+instead. The 3D ones become isometric, which reads better at reels size anyway.
+
+stat and quote are two more in the same free, code-drawn spirit - the kind of stat-reveal and quote-card opener
+that short-form tools like LumReels build by writing HTML and rendering it with a headless browser (LumReels itself
+is MIT; its renderer, HyperFrames, is Apache-2.0 - both fine to draw from, licence-wise). They're original code here,
+not ported from either: drawn with Pillow like the four above them, so a run still needs nothing beyond what this
+container already has.
 """
 from __future__ import annotations
 
@@ -228,4 +235,81 @@ def breakdown(spec: dict, w: int, h: int) -> Scene:
     return 0.6 + SPREAD + 1.6, d_, ((10, 11, 14), (w, h))
 
 
-SCENES = {"graph": graph, "lineart": lineart, "route": route, "breakdown": breakdown}
+# ---------------------------------------------------------------- 5. stat
+def stat(spec: dict, w: int, h: int) -> Scene:
+    """A big number counts up from zero and lands, with a label above and a caption below - the reels opener
+    for 'the number that matters'. Dark by default since that's how this kind of stat card usually reads."""
+    W, H = w * SS, h * SS
+    dark = spec.get("dark", True)
+    bg, ink = (INK, PAPER) if dark else (PAPER, INK)
+    final = float(spec.get("value") or 0)
+    label = str(spec.get("label") or "")
+    caption = str(spec.get("caption") or "")
+    decimals = int(spec.get("decimals") or 0)
+    prefix, suffix = str(spec.get("prefix") or ""), str(spec.get("suffix") or "")
+    COUNT, HOLD = 1.7, 1.8
+
+    def d_(t: float, d: ImageDraw.ImageDraw, im: Image.Image) -> None:
+        a = ease_out(seg(t, 0.0, 0.35))
+        if a > 0 and label:
+            s = fit(d, label.upper(), int(H * 0.034), W * 0.82)
+            text(d, (W / 2, H * 0.355 - (1 - a) * H * 0.02), label.upper(), s, (*ink, int(180 * a)), spacing=H * 0.0045)
+        k = ease(seg(t, 0.2, 0.2 + COUNT))
+        if k > 0:
+            shown = final * k if k < 1 else final
+            land = spring(seg(t, 0.2 + COUNT, 0.2 + COUNT + 0.5)) if k >= 1 else 0.0
+            size = int(H * (0.145 + 0.014 * land))
+            s = number(shown, decimals, prefix, suffix)
+            size = fit(d, s, size, W * 0.86)
+            text(d, (W / 2, H * 0.50), s, size, ink)
+        b = ease_out(seg(t, 0.2 + COUNT + 0.15, 0.2 + COUNT + 0.65))
+        if b > 0 and caption:
+            size = int(H * 0.027)
+            rows = wrap(d, caption, size, W * 0.72, bold=False)
+            for j, row in enumerate(rows[:2]):
+                text(d, (W / 2, H * 0.635 + j * size * 1.4 + (1 - b) * H * 0.02), row, size,
+                     (*ink, int(165 * b)), bold=False)
+
+    return 0.2 + COUNT + HOLD, d_, (bg, (w, h))
+
+
+# ---------------------------------------------------------------- 6. quote
+def quote(spec: dict, w: int, h: int) -> Scene:
+    """A quote rises into place line by line, holds, then the attribution fades in underneath a short rule."""
+    W, H = w * SS, h * SS
+    dark = spec.get("dark", True)
+    bg, ink = (INK, PAPER) if dark else (PAPER, INK)
+    line = str(spec.get("quote") or spec.get("line") or "").strip().strip('"')
+    who = str(spec.get("attribution") or spec.get("who") or "")
+    size = int(H * 0.040)
+    d0 = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    rows = wrap(d0, line, size, W * 0.78)[:5] or [""]
+    STEP, HOLD = 0.42, 2.0
+    rise_end = 0.2 + (len(rows) - 1) * STEP + 0.6
+    total_h = len(rows) * size * 1.38
+    top = H / 2 - total_h / 2
+
+    def d_(t: float, d: ImageDraw.ImageDraw, im: Image.Image) -> None:
+        mark = ease_out(seg(t, 0.0, 0.3))
+        if mark > 0:
+            ms = int(H * 0.11)
+            text(d, (W * 0.14, top - H * 0.02), "“", ms, (*ACCENT, int(220 * mark)), anchor="lm", bold=True)
+        for i, row in enumerate(rows):
+            at = 0.2 + i * STEP
+            a = ease_out(seg(t, at, at + 0.6))
+            if a <= 0:
+                continue
+            y = top + i * size * 1.38 + (1 - a) * H * 0.035
+            text(d, (W / 2, y), row, size, (*ink, int(235 * a)))
+        f = ease_out(seg(t, rise_end, rise_end + 0.6))
+        if f > 0 and who:
+            ry = top + total_h + H * 0.045
+            rw = W * 0.09
+            d.line([(W / 2 - rw * f, ry), (W / 2 + rw * f, ry)], fill=(*ACCENT, int(230 * f)), width=max(2, int(H * 0.0028)))
+            s = fit(d, who, int(H * 0.026), W * 0.7)
+            text(d, (W / 2, ry + H * 0.05), who, s, (*ink, int(190 * f)), spacing=H * 0.003)
+
+    return rise_end + HOLD, d_, (bg, (w, h))
+
+
+SCENES = {"graph": graph, "lineart": lineart, "route": route, "breakdown": breakdown, "stat": stat, "quote": quote}

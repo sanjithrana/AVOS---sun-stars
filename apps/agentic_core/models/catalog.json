@@ -845,6 +845,57 @@
    }
   },
   {
+   "id": "kokoro",
+   "name": "Kokoro-82M",
+   "maker": "hexgrad",
+   "task": "speech",
+   "rank": 4,
+   "role": "offline",
+   "best_for": "A natural-sounding line or voice sample with no GPU, no account and no gated weights - the model to fall back to before Edge, and the only one of the four speech models here that runs well on CPU",
+   "why": "82M parameters, StyleTTS2-based; no voice cloning, but its fixed presets are unusually natural for the size, and it needs nothing beyond the pip package.",
+   "license": "Apache-2.0",
+   "commercial": "yes",
+   "license_url": "https://huggingface.co/hexgrad/Kokoro-82M",
+   "inputs": [
+    "text",
+    "description"
+   ],
+   "size": "82M, CPU is fine",
+   "languages": [
+    "en",
+    "hi",
+    "es",
+    "fr",
+    "it",
+    "ja",
+    "pt",
+    "zh"
+   ],
+   "used_in": [
+    "series-voices"
+   ],
+   "fabric": {
+    "quality": 0.78,
+    "vram_gb": {
+     "bf16": 1
+    },
+    "min_vram_gb": 0,
+    "speed": 8,
+    "load_seconds": 8,
+    "strengths": [
+     "voice_design",
+     "cpu_ok"
+    ],
+    "adapters": [
+     "speech"
+    ],
+    "hf": "hexgrad/Kokoro-82M"
+   },
+   "selfhost": {
+    "repo": "https://github.com/hexgrad/kokoro"
+   }
+  },
+  {
    "id": "hunyuan-foley",
    "name": "HunyuanVideo-Foley",
    "maker": "Tencent Hunyuan",
